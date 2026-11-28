@@ -13,10 +13,15 @@ import {
   TooltipTrigger,
 } from '#/components'
 import { useSignOut } from '#/features/auth'
+import { ThemeToggle } from '#/features/theme'
 import { usePersonas } from '#/data'
 
 /** A small icon button with a tooltip, for the rail's tools. */
-function RailButton({ label, children, ...props }: { label: string; children: React.ReactNode } & React.ComponentProps<typeof Button>) {
+function RailButton({
+  label,
+  children,
+  ...props
+}: { label: string; children: React.ReactNode } & React.ComponentProps<typeof Button>) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -88,7 +93,12 @@ export function PersonaSidebar({ userName }: { userName: string }) {
         <li>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button asChild variant="outline" size="icon-lg" className="size-[42px] rounded-full border-2 border-dashed border-muted-foreground/40 bg-transparent hover:border-primary hover:bg-transparent hover:text-primary">
+              <Button
+                asChild
+                variant="outline"
+                size="icon-lg"
+                className="size-[42px] rounded-full border-2 border-dashed border-muted-foreground/40 bg-transparent hover:border-primary hover:bg-transparent hover:text-primary"
+              >
                 <Link to="/app/personas/new" aria-label="New persona">
                   <SquarePlusIcon />
                 </Link>
@@ -114,6 +124,7 @@ export function PersonaSidebar({ userName }: { userName: string }) {
         </TooltipTrigger>
         <TooltipContent side="right">Settings</TooltipContent>
       </Tooltip>
+      <ThemeToggle size="icon-lg" />
       <RailButton label="Sign out" onClick={() => void signOut()}>
         <LogOutIcon />
       </RailButton>

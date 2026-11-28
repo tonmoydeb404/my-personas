@@ -22,6 +22,7 @@ import {
   ToggleGroupItem,
 } from '#/components'
 import { useSignOut } from '#/features/auth'
+import { ThemeToggle } from '#/features/theme'
 import { useChats, usePersonas } from '#/data'
 import { formatListTime } from '#/lib'
 
@@ -50,9 +51,7 @@ export function PersonaList() {
   const q = query.trim().toLowerCase()
   const unreadPersonas = personas.filter((p) => (unreadByPersona.get(p.id) ?? 0) > 0).length
   const visible = personas
-    .filter((p) =>
-      filter === 'unread' ? (unreadByPersona.get(p.id) ?? 0) > 0 : filter === 'pinned' ? p.pinned : true,
-    )
+    .filter((p) => (filter === 'unread' ? (unreadByPersona.get(p.id) ?? 0) > 0 : filter === 'pinned' ? p.pinned : true))
     .filter((p) => !q || p.name.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q))
 
   return (
@@ -70,6 +69,7 @@ export function PersonaList() {
               <SettingsIcon />
             </Link>
           </Button>
+          <ThemeToggle />
           <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label="Sign out">
             <LogOutIcon />
           </Button>
@@ -121,7 +121,13 @@ export function PersonaList() {
                     <ItemTitle className="w-full min-w-0 justify-between gap-2">
                       <span className="truncate">{p.name}</span>
                       {latest && (
-                        <span className={unread ? 'shrink-0 text-xs font-normal text-brand' : 'shrink-0 text-xs font-normal text-muted-foreground'}>
+                        <span
+                          className={
+                            unread
+                              ? 'shrink-0 text-xs font-normal text-brand'
+                              : 'shrink-0 text-xs font-normal text-muted-foreground'
+                          }
+                        >
                           {formatListTime(latest.lastMessageAt)}
                         </span>
                       )}

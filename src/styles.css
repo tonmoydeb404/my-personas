@@ -175,39 +175,70 @@
   background: rgba(18, 32, 31, 0.14);
   border-radius: 4px;
 }
+
 /*
- ---break---
+ * Dark theme (spec 13). Cirrune-tinted, not stock shadcn grayscale: deep teal-ink surfaces, a lighter
+ * teal for brand so it keeps contrast. The app's own palette tokens (`@theme` above) are plain CSS
+ * variables, so overriding them here re-colors every utility with no per-component `dark:` classes.
  */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+
+  --background: #0f1818;
+  --foreground: #e6efee;
+  --card: #142020;
+  --card-foreground: #e6efee;
+  --popover: #172424;
+  --popover-foreground: #e6efee;
+  --primary: #4fc2b6;
+  --primary-foreground: #05201d;
+  --secondary: #1b2a29;
+  --secondary-foreground: #e6efee;
+  --muted: #1a2726;
+  --muted-foreground: #96aaa8;
+  --accent: #1d2e2d;
+  --accent-foreground: #e6efee;
+  --destructive: #f0788a;
+  --border: #263836;
+  --input: #334a48;
+  --ring: #4fc2b6;
+  --chart-1: #4fc2b6;
+  --chart-2: #6db6e0;
+  --chart-3: #8fe6da;
+  --chart-4: #d2b27a;
+  --chart-5: #e08aa6;
+  --sidebar: #0b1414;
+  --sidebar-foreground: #e6efee;
+  --sidebar-primary: #4fc2b6;
+  --sidebar-primary-foreground: #05201d;
+  --sidebar-accent: #1b2a29;
+  --sidebar-accent-foreground: #e6efee;
+  --sidebar-border: #263836;
+  --sidebar-ring: #4fc2b6;
+
+  --color-ink: #e6efee;
+  --color-ink-2: #b3c4c2;
+  --color-ink-3: #8aa09d;
+  --color-line: #263836;
+  --color-line-soft: #1e2e2d;
+  --color-surface: #142020;
+  --color-rail: #0b1414;
+  --color-field: #1a2726;
+  --color-hover: #1b2a29;
+  --color-wallpaper: #0b1313;
+  --color-banner: #172221;
+
+  --color-brand: #4fc2b6;
+  --color-brand-ink: #7fd9cf;
+  --color-brand-soft: #17403c;
+  --color-bubble-out: #174641;
+  --color-read: #6db6e0;
+
+  --shadow-soft: 0 1px 1px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-pop:
+    0 2px 4px rgba(0, 0, 0, 0.35), 0 8px 20px -12px rgba(0, 0, 0, 0.6);
+}
+
+.dark .thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(230, 239, 238, 0.18);
 }

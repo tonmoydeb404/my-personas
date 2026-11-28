@@ -2,6 +2,7 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
+import { AppThemeProvider } from '#/features/theme'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -17,6 +18,12 @@ export const Route = createRootRoute({
       {
         name: 'theme-color',
         content: '#e7eeee',
+        media: '(prefers-color-scheme: light)',
+      },
+      {
+        name: 'theme-color',
+        content: '#0b1313',
+        media: '(prefers-color-scheme: dark)',
       },
       {
         title: 'Personas',
@@ -34,12 +41,12 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
-        {children}
+        <AppThemeProvider>{children}</AppThemeProvider>
         <TanStackDevtools
           config={{
             position: 'bottom-right',
