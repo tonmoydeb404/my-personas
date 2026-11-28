@@ -67,12 +67,12 @@ Voice samples / user profile / memories slots are named but not implemented here
 Verified 2026-11-29:
 - **Unit tests (46 total, 15 new)** cover every pure behaviour listed above.
 - `npx tsc --noEmit`, `pnpm lint`, `pnpm test` and `npx vite build` pass.
+- **Live provider (real Groq key, owner's Chrome):** a real reply streamed into three stored bubbles after a reload; the captured outgoing request matched `assembleContext` exactly — persona card, texting rules, clock, and the stored history oldest first, with no summary layer yet (9 messages, under the trigger). Spec 08's live-provider gap is closed for Groq.
 
 **Not verified yet (stays in-progress):**
-- Mock-provider browser run: a 60-message conversation sends only card + summary + budgeted turns; a summary row appears with `upToMessageId` advanced; reload does not re-summarize.
-- Live provider reply (spec 08's carried-over check) with a real key.
+- Mock-provider browser run: a 60-message conversation sends only card + summary + budgeted turns; a summary row appears with `upToMessageId` advanced; reload does not re-summarize. Sending 50+ real messages to the owner's chat is not acceptable to trigger it live.
 
 ## Open questions / follow-ups
-- Tune the 6000-token input cap and thresholds once real `usage` lands (roadmap #9 adds the cost display that surfaces this).
+- Tune the 6000-token input cap and thresholds once real `usage` lands (roadmap #9 adds the cost display that surfaces this). Groq's free-tier per-model TPM limit observed live is 8000 tokens, which makes the 6000 input cap a sensible default for it.
 - Prompt caching: verify prefix stability helps on OpenRouter/xAI once usage+cache tokens are visible.
 - Spec 12: add the `memoryModel` slot and move summarization onto it.

@@ -70,7 +70,7 @@ Verified 2026-11-28:
 - `npx tsc --noEmit`, `pnpm lint`, `pnpm test` and `npx vite build` pass.
 - All test data, the test connection, the vault and the mock server were removed, and the owner's profile was reset to the pre-onboarding state.
 
-**Not verified:** a live reply from OpenRouter or xAI (the owner has not saved a real key), Azure, and rate-limit and 5xx behavior beyond unit tests.
+**Not verified:** a live reply from OpenRouter or xAI (the owner has not saved a real key), Azure, and rate-limit and 5xx behavior beyond unit tests. **Verified live 2026-11-29 (spec 12):** a real Groq reply streamed into three bubbles, and the captured request matched the pipeline (persona card → rules → clock, then stored history, oldest first, `"stream": true`).
 
 ## Follow-ups
 Per-chat model switch; token budget, summaries and memory; usage and cost display; stop and regenerate; Azure verification; abort-on-leave policy (currently aborts when the chat unmounts).

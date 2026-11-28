@@ -38,7 +38,7 @@ Groq is the cheapest way to run open models (Llama, Kimi, gpt-oss) at very high 
 Verified 2026-11-29:
 - `npx tsc --noEmit`, `pnpm lint`, `pnpm test` (31 tests, 3 new), `npx vite build` pass.
 - Unit tests cover the factory branch and the registry entry.
-- **Not verified:** a live Groq reply with a real key (owner has none saved), and Groq rate-limit behaviour.
+- **Not verified:** OpenRouter and xAI live replies (no keys saved), Azure, and Groq rate-limit errors. **Verified live 2026-11-29:** a real Groq reply (qwen/qwen3.8-27b) streamed through the official package into three clean bubbles — the reasoning model's reasoning did not leak into chat text, which is what the package was chosen for. Groq answered a bad situation gracefully: `access-control-allow-origin: *` held on the live request too.
 
 ## Follow-ups
 - Live check with a real Groq key (folds into spec 11's live-provider acceptance item).
