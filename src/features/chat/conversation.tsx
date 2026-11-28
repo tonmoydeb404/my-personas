@@ -19,7 +19,7 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
-  InputGroupInput,
+  InputGroupTextarea,
   Marker,
   MarkerContent,
   Message,
@@ -366,8 +366,9 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
               void send()
             }}
           >
-            <InputGroup className="h-[54px] rounded-full bg-background shadow-soft">
-              <InputGroupAddon>
+            <InputGroup className="h-auto min-h-[54px] rounded-[27px] bg-background shadow-soft">
+              {/* Emoji and attach do nothing yet, so phones (where width is scarce) do not show them. */}
+              <InputGroupAddon className="self-end py-0 pb-[11px] pointer-coarse:pb-[7px] max-sm:hidden">
                 <InputGroupButton variant="ghost" size="icon-sm" aria-label="Emoji" className="rounded-full">
                   <SmileIcon />
                 </InputGroupButton>
@@ -375,25 +376,29 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                   <PaperclipIcon />
                 </InputGroupButton>
               </InputGroupAddon>
-              <InputGroupInput
+              <InputGroupTextarea
                 name="message"
+                rows={1}
                 autoComplete="off"
+                autoCapitalize="sentences"
                 aria-label="Message"
                 value={draft}
                 disabled={!canReply}
                 onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  // A hardware keyboard sends on Enter (Shift+Enter adds a line). On a touch screen Enter is
+                  // a newline and the send button sends, as in other chat apps (spec 16).
+                  if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+                  if (window.matchMedia('(pointer: coarse)').matches) return
+                  e.preventDefault()
+                  void send()
+                }}
                 placeholder={canReply || connectionsPending ? 'Write a message…' : 'Set up a model to start chatting…'}
-                className="text-[17px]"
+                className="max-h-36 min-h-0 px-4 py-[15px] text-[17px] leading-6 max-sm:pl-5"
               />
-              <InputGroupAddon align="inline-end">
+              <InputGroupAddon align="inline-end" className="self-end py-0 pb-[11px] pointer-coarse:pb-[7px]">
                 {draft.trim() ? (
-                  <InputGroupButton
-                    type="submit"
-                    variant="default"
-                    size="icon-sm"
-                    aria-label="Send"
-                    className="rounded-full"
-                  >
+                  <InputGroupButton type="submit" variant="default" size="icon-sm" aria-label="Send" className="rounded-full">
                     <SendHorizontalIcon />
                   </InputGroupButton>
                 ) : (
@@ -402,7 +407,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                   </InputGroupButton>
                 )}
               </InputGroupAddon>
-            </InputGroup>
+          </InputGroup>
           </form>
         </div>
       </section>
