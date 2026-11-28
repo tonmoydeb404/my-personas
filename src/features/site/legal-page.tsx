@@ -17,7 +17,7 @@ export function LegalPage({
   children: ReactNode
 }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
+    <div className="flex min-h-dvh flex-col bg-background">
       <div className="wallpaper">
         <SiteHeader />
       </div>
@@ -25,8 +25,8 @@ export function LegalPage({
         <h1 className="font-display m-0 text-[clamp(2.2rem,5vw,3.25rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-balance">
           {title}
         </h1>
-        <p className="mt-3 text-[15px] text-ink-3">Last updated {updated}</p>
-        <div className="mt-10 space-y-9 text-[16.5px] leading-[1.65] text-ink-2 [&_a]:text-accent-ink [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-[-0.01em] [&_h2]:text-ink [&_li]:mt-1.5 [&_p+p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
+        <p className="mt-3 text-[15px] text-muted-foreground">Last updated {updated}</p>
+        <div className="mt-10 flex flex-col gap-9 text-[16.5px] leading-[1.65] text-muted-foreground [&_a]:text-brand-ink [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-[-0.01em] [&_h2]:text-foreground [&_li]:mt-1.5 [&_p+p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
           {children}
         </div>
       </main>

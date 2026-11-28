@@ -1,6 +1,6 @@
 import { useState } from 'react'
+import { Alert, AlertDescription, Badge, Button, Spinner } from '#/components'
 import { useVault } from '#/data'
-import { dangerButton, ErrorText, secondaryButton } from '#/components'
 
 /** Shown while the vault is unlocked: lock it, or reset it (which deletes every saved key). */
 export function VaultUnlockedPanel() {
@@ -22,30 +22,36 @@ export function VaultUnlockedPanel() {
 
   return (
     <div className="flex flex-col gap-5">
-      <p role="status" className="m-0 text-[15px] font-medium text-accent-ink">
-        Unlocked{vault.remembered ? ' (remembered on this device)' : ''}
-      </p>
+      <div role="status" className="flex flex-wrap items-center gap-2">
+        <Badge>Unlocked</Badge>
+        {vault.remembered && <Badge variant="secondary">Remembered on this device</Badge>}
+      </div>
 
-      {error && <ErrorText>{error}</ErrorText>}
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => void vault.lock()} className={secondaryButton}>
+        <Button type="button" variant="outline" onClick={() => void vault.lock()}>
           Lock now
-        </button>
+        </Button>
         {confirmReset ? (
           <>
-            <span className="text-[14.5px] text-ink-2">Delete the vault and all saved keys?</span>
-            <button type="button" disabled={busy} onClick={() => void handleReset()} className={dangerButton}>
+            <span className="text-sm text-muted-foreground">Delete the vault and all saved keys?</span>
+            <Button type="button" variant="destructive" disabled={busy} onClick={() => void handleReset()}>
+              {busy && <Spinner data-icon="inline-start" />}
               {busy ? 'Resetting…' : 'Yes, reset'}
-            </button>
-            <button type="button" onClick={() => setConfirmReset(false)} className={secondaryButton}>
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setConfirmReset(false)}>
               Cancel
-            </button>
+            </Button>
           </>
         ) : (
-          <button type="button" onClick={() => setConfirmReset(true)} className={dangerButton}>
+          <Button type="button" variant="destructive" onClick={() => setConfirmReset(true)}>
             Reset vault
-          </button>
+          </Button>
         )}
       </div>
     </div>

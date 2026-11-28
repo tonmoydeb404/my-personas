@@ -21,7 +21,7 @@ function ChatRoute() {
           <Link
             to="/app/$personaId"
             params={{ personaId }}
-            className="font-medium text-accent-ink underline underline-offset-4"
+            className="font-medium text-brand-ink underline underline-offset-4"
           >
             Back to chats
           </Link>

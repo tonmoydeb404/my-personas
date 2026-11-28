@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
+import {
+  Button,
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+  Spinner,
+} from '#/components'
 import { SiteHeader } from '#/features/site'
 import { completeSignIn } from '#/lib/appwrite'
 
@@ -39,21 +48,20 @@ export function AuthCallbackPage({
     <div className="wallpaper flex min-h-dvh flex-col">
       <SiteHeader showAuthLinks={false} />
       <main id="main" className="flex flex-1 items-center justify-center px-5 pb-24">
-        <div role="status" className="text-center">
-          {error ? (
-            <>
-              <p className="m-0 text-[17px] text-ink">{error}</p>
-              <Link
-                to="/auth"
-                className="mt-4 inline-block rounded-full bg-accent px-6 py-3 font-semibold text-[#f4fbfa] hover:bg-accent-ink"
-              >
-                Back to sign in
-              </Link>
-            </>
-          ) : (
-            <p className="m-0 text-[17px] text-ink-2">Signing you in…</p>
+        <Empty role="status">
+          <EmptyHeader>
+            {!error && <Spinner className="size-6" />}
+            <EmptyTitle>{error ? 'Couldn’t sign you in' : 'Signing you in…'}</EmptyTitle>
+            {error && <EmptyDescription>{error}</EmptyDescription>}
+          </EmptyHeader>
+          {error && (
+            <EmptyContent>
+              <Button asChild>
+                <Link to="/auth">Back to sign in</Link>
+              </Button>
+            </EmptyContent>
           )}
-        </div>
+        </Empty>
       </main>
     </div>
   )

@@ -1,6 +1,8 @@
+import { Avatar, AvatarFallback } from './ui'
+
 /** Background and text colors per avatar tint. */
 const tints = {
-  teal: 'bg-accent text-[#f4fbfa]',
+  brand: 'bg-primary text-primary-foreground',
   violet: 'bg-[#e2e0f4] text-[#4b4880]',
   blush: 'bg-[#f7dce4] text-[#9c3f5c]',
   sand: 'bg-[#f0e4d2] text-[#8a6b3d]',
@@ -16,13 +18,14 @@ function tintFor(seed: string): keyof typeof tints {
 }
 
 /**
- * Round initial avatar. Personas have no uploaded image yet, so a tint (not a
- * photo) tells them apart. The tint is derived from `seed` (use the persona id)
- * and is not stored. Leading titles ("Coach", "Chef") are skipped when picking the initial.
+ * A persona's avatar: the shadcn `Avatar` with an initial. Personas have no uploaded image yet, so
+ * a tint tells them apart. The tint is derived from `seed` (use the persona id) and is not stored.
+ * Leading titles ("Coach", "Chef") are skipped when picking the initial.
  *
  * @param seed - stable value that decides the color; defaults to the name.
+ * @param size - pixel size (the shadcn avatar sizes are fixed steps, and the app's rows need more).
  */
-export function Avatar({
+export function PersonaAvatar({
   name,
   seed = name,
   size = 51,
@@ -33,12 +36,10 @@ export function Avatar({
 }) {
   const initial = name.replace(/^(Coach|Chef|Dr\.?)\s+/i, '').charAt(0).toUpperCase() || '?'
   return (
-    <span
-      aria-hidden="true"
-      style={{ width: size, height: size, fontSize: size * 0.37 }}
-      className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${tints[tintFor(seed)]}`}
-    >
-      {initial}
-    </span>
+    <Avatar style={{ width: size, height: size }} aria-hidden="true">
+      <AvatarFallback className={tints[tintFor(seed)]} style={{ fontSize: size * 0.37, fontWeight: 600 }}>
+        {initial}
+      </AvatarFallback>
+    </Avatar>
   )
 }

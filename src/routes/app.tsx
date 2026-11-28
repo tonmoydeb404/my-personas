@@ -1,4 +1,5 @@
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import { TooltipProvider } from '#/components'
 import { OnboardingDialog } from '#/features/onboarding'
 import { PersonaSidebar } from '#/features/personas'
 import { CurrentUserProvider, useProfile, useRealtimeSync, VaultProvider } from '#/data'
@@ -33,10 +34,12 @@ function AppFrame() {
   const { data: profile } = useProfile()
   useRealtimeSync()
   return (
-    <div className="flex h-dvh overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)]">
-      <PersonaSidebar userName={profile?.displayName || user.name} />
-      <Outlet />
-      <OnboardingDialog />
-    </div>
+    <TooltipProvider>
+      <div className="flex h-dvh overflow-hidden bg-background pb-[env(safe-area-inset-bottom)]">
+        <PersonaSidebar userName={profile?.displayName || user.name} />
+        <Outlet />
+        <OnboardingDialog />
+      </div>
+    </TooltipProvider>
   )
 }

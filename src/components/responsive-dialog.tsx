@@ -1,65 +1,84 @@
-import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { useIsMobile } from '#/hooks'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from './ui'
 
 /**
- * A modal dialog that is a centered card on desktop and a bottom drawer on phones
- * (the layout switch is CSS; see `.app-dialog` in styles.css).
+ * A modal that is a centered dialog on desktop and a bottom drawer on phones (shadcn `Dialog`
+ * and `Drawer`, spec 10). Mount it to show it, unmount it to hide it.
  *
- * Built on the native `<dialog>` opened with `showModal()`, so the browser provides the
- * inert page, focus containment, top layer and focus handling (modern-web-guidance `dialog`
- * guide). Do not add a focus trap, `role` or `aria-modal`.
- *
- * @param title - the dialog's heading; also its accessible name.
- * @param onClose - when given, Esc closes the dialog and calls this. When omitted the dialog is
- *   *required*: Esc is blocked, and if a browser closes it anyway (repeated Esc without user
- *   activation can bypass `preventDefault`) it is reopened immediately.
+ * @param title - the heading; also the accessible name.
+ * @param description - optional supporting line under the title.
+ * @param onClose - when given, Esc, an outside click (and on desktop a close button) dismiss it.
+ *   When omitted the modal is *required*: nothing dismisses it, so the user must finish what it asks.
  */
 export function ResponsiveDialog({
   title,
+  description,
   onClose,
   children,
 }: {
   title: string
+  description?: string
   onClose?: () => void
   children: ReactNode
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
+  const isMobile = useIsMobile()
   const required = !onClose
 
-  useEffect(() => {
-    const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
-    return () => {
-      if (dialog?.open) dialog.close()
-    }
-  }, [])
+  // A required modal ignores every way of dismissing it.
+  const block = (event: Event) => {
+    if (required) event.preventDefault()
+  }
+  const handleOpenChange = (open: boolean) => {
+    if (!open) onClose?.()
+  }
+
+  if (isMobile) {
+    return (
+      <Drawer open dismissible={!required} onOpenChange={handleOpenChange}>
+        <DrawerContent
+          onEscapeKeyDown={block}
+          onPointerDownOutside={block}
+          onInteractOutside={block}
+          aria-describedby={description ? undefined : undefined}
+        >
+          <DrawerHeader>
+            <DrawerTitle>{title}</DrawerTitle>
+            {description && <DrawerDescription>{description}</DrawerDescription>}
+          </DrawerHeader>
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-8">{children}</div>
+        </DrawerContent>
+      </Drawer>
+    )
+  }
 
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      className="app-dialog"
-      // `closedby` is newer than @types/react, so it is spread as an untyped attribute.
-      {...({ closedby: required ? 'none' : 'closerequest' } as object)}
-      onCancel={(event) => {
-        if (required) event.preventDefault()
-      }}
-      onClose={() => {
-        if (required) {
-          const dialog = ref.current
-          if (dialog && !dialog.open && dialog.isConnected) dialog.showModal()
-        } else {
-          onClose()
-        }
-      }}
-    >
-      <div className="flex flex-col gap-5 p-6 md:p-8">
-        <h1 id={titleId} className="font-display m-0 text-[1.6rem] leading-tight font-bold tracking-[-0.02em] text-balance">
-          {title}
-        </h1>
+    <Dialog open onOpenChange={handleOpenChange}>
+      <DialogContent
+        showCloseButton={!required}
+        onEscapeKeyDown={block}
+        onPointerDownOutside={block}
+        onInteractOutside={block}
+        aria-describedby={description ? undefined : undefined}
+        className="max-h-[88dvh] overflow-y-auto sm:max-w-md"
+      >
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
+        </DialogHeader>
         {children}
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   )
 }

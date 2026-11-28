@@ -16,7 +16,7 @@ function PersonaLayout() {
         title="Persona not found"
         body="It may have been removed, or the link is wrong."
         action={
-          <Link to="/app" className="font-medium text-accent-ink underline underline-offset-4">
+          <Link to="/app" className="font-medium text-brand-ink underline underline-offset-4">
             Back to your personas
           </Link>
         }

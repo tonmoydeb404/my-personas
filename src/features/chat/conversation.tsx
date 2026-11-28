@@ -1,218 +1,325 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
-  Avatar,
-  AttachIcon,
+  CheckCheckIcon,
   ChevronLeftIcon,
-  CloseIcon,
+  EllipsisVerticalIcon,
   InfoIcon,
-  KeyIcon,
   MicIcon,
-  MoreIcon,
-  SendIcon,
+  PaperclipIcon,
+  SendHorizontalIcon,
   SmileIcon,
+} from 'lucide-react'
+import { cn } from 'cn'
+import {
+  Alert,
+  AlertDescription,
+  Bubble,
+  BubbleContent,
+  Button,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  Marker,
+  MarkerContent,
+  Message,
+  MessageContent,
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+  PersonaAvatar,
+  Skeleton,
 } from '#/components'
-import { useAppendMessage, useMessages } from '#/data'
-import type { Chat, Message, Persona } from '#/data'
+import {
+  resolveChatModel,
+  useApiKeyReader,
+  useAppendMessage,
+  useConnections,
+  useMessages,
+  useVault,
+} from '#/data'
+import type { Chat, Message as ChatMessage, Persona } from '#/data'
 import { formatDayLabel, formatMessageTime } from '#/lib'
-import { Bubble } from './message-bubble'
+import { buildHistory, buildSystemPrompt, describeChatError, streamBubbles, typingDelayMs } from '#/lib/chat'
+import type { ChatError } from '#/lib/chat'
+import { createChatModel, PROVIDERS } from '#/lib/providers'
+import { ReplyNotice } from './reply-notice'
+import { SetupNotice } from './setup-notice'
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-// TEMPORARY(spec: AI send pipeline): replies are canned until the AI SDK is wired in.
-// They are still stored as real assistant messages, split into bubbles like the final design.
-const cannedReply = (persona: Persona) => [
-  `Got it. ${persona.name} here.`,
-  'This is a placeholder reply. Connect a provider key and I’ll answer for real.',
-]
+/** Waits `ms`, but rejects with an AbortError as soon as `signal` aborts (for example on leaving the chat). */
+const wait = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal.aborted) return reject(new DOMException('Aborted', 'AbortError'))
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
 
 const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
 
 /**
- * One chat: header, message thread and composer. Messages come from Appwrite
- * and update live; the user's text and the canned replies are both persisted.
+ * One chat: header, message thread and composer. Messages come from Appwrite and update live.
+ *
+ * Sending (spec 08): the user's message is stored first, then the reply is streamed from the
+ * persona's model, split into bubbles, and each bubble is shown after a typing delay and stored.
+ * The thread is the shadcn chat primitives (spec 10).
  */
 export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }) {
   const { data: messages = [], isPending, isError } = useMessages(chat.id)
+  const { data: connections = [], isPending: connectionsPending } = useConnections()
+  const vault = useVault()
+  const readApiKey = useApiKeyReader()
   const append = useAppendMessage(chat)
+  const resolution = resolveChatModel(persona.chatModel, connections)
   const [typing, setTyping] = useState(false)
   const [draft, setDraft] = useState('')
-  const [sendError, setSendError] = useState(false)
-  const [bannerOpen, setBannerOpen] = useState(true)
-  const endRef = useRef<HTMLDivElement>(null)
+  const [sendFailed, setSendFailed] = useState(false)
+  const [replyError, setReplyError] = useState<ChatError | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages.length, typing])
+  // Leaving the chat cancels any reply still being generated.
+  useEffect(() => () => abortRef.current?.abort(), [])
 
-  const send = async () => {
-    const text = draft.trim()
-    if (!text || typing || append.isPending) return
-    setDraft('')
-    setSendError(false)
-    try {
-      await append.mutateAsync({ role: 'user', text })
-    } catch {
-      setDraft(text)
-      setSendError(true)
-      return
-    }
+  const canReply = resolution.status === 'ready' && vault.status === 'unlocked'
 
-    await wait(500)
+  /** Asks the persona's model to answer `history` and shows the reply bubble by bubble. */
+  const generateReply = async (history: Array<ChatMessage>) => {
+    if (resolution.status !== 'ready') return
+    const { connection, modelId } = resolution
+    // Name the connection the way the user did in Settings, so errors are clear when they have several.
+    const providerName = connection.label.trim() || PROVIDERS[connection.provider].name
+    const controller = new AbortController()
+    abortRef.current = controller
+    setReplyError(null)
     setTyping(true)
     try {
-      for (const line of cannedReply(persona)) {
-        await wait(900 + line.length * 12)
-        await append.mutateAsync({ role: 'assistant', text: line })
+      const apiKey = await readApiKey(connection)
+      const model = createChatModel({ provider: connection.provider, baseUrl: connection.baseUrl, apiKey, modelId })
+      let shown = 0
+      for await (const bubble of streamBubbles({
+        model,
+        system: buildSystemPrompt(persona.systemPrompt),
+        messages: buildHistory(history),
+        signal: controller.signal,
+      })) {
+        await wait(typingDelayMs(bubble), controller.signal)
+        await append.mutateAsync({ role: 'assistant', text: bubble, model: { connectionId: connection.id, modelId } })
+        shown += 1
       }
-    } catch {
-      setSendError(true)
+      if (shown === 0) setReplyError({ kind: 'unknown', message: `${providerName} sent an empty reply.` })
+    } catch (error) {
+      const described = describeChatError(error, providerName)
+      if (described.kind !== 'aborted') setReplyError(described)
     } finally {
+      if (abortRef.current === controller) abortRef.current = null
       setTyping(false)
     }
   }
 
-  const iconBtn =
-    'flex size-9 items-center justify-center rounded-full text-ink-2 transition duration-250 ease-pop hover:bg-hover hover:text-ink'
+  const send = async () => {
+    const text = draft.trim()
+    if (!text || typing || append.isPending || !canReply) return
+    setDraft('')
+    setSendFailed(false)
+    let userMessage: ChatMessage
+    try {
+      userMessage = await append.mutateAsync({ role: 'user', text })
+    } catch {
+      setDraft(text)
+      setSendFailed(true)
+      return
+    }
+    await generateReply([...messages, userMessage])
+  }
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-      <header className="flex h-[67px] shrink-0 items-center gap-[13px] border-b border-line-soft bg-surface pr-4 pl-2 md:pr-[22px] md:pl-5">
-        <Link
-          to="/app/$personaId"
-          params={{ personaId: persona.id }}
-          aria-label="Back to chats"
-          className={`${iconBtn} md:hidden`}
-        >
-          <ChevronLeftIcon />
-        </Link>
-        <Avatar name={persona.name} seed={persona.id} size={41} />
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+      <header className="flex h-[67px] shrink-0 items-center gap-3 border-b bg-background pr-3 pl-2 md:pr-5 md:pl-5">
+        <Button asChild variant="ghost" size="icon" className="md:hidden">
+          <Link to="/app/$personaId" params={{ personaId: persona.id }} aria-label="Back to chats">
+            <ChevronLeftIcon />
+          </Link>
+        </Button>
+        <PersonaAvatar name={persona.name} seed={persona.id} size={41} />
         <div className="min-w-0">
           <div className="truncate text-lg font-medium tracking-[-0.008em]">{persona.name}</div>
-          <div className="truncate text-[13px] text-ink-3">
-            {typing ? <span className="text-accent">typing…</span> : chat.title}
+          <div className="truncate text-[13px] text-muted-foreground">
+            {typing ? <span className="text-brand">typing…</span> : chat.title}
           </div>
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          <button aria-label="Persona info" className={iconBtn}>
+        <div className="ml-auto flex items-center gap-1">
+          <Button variant="ghost" size="icon" aria-label="Persona info">
             <InfoIcon />
-          </button>
-          <button aria-label="More" className={iconBtn}>
-            <MoreIcon />
-          </button>
+          </Button>
+          <Button variant="ghost" size="icon" aria-label="More">
+            <EllipsisVerticalIcon />
+          </Button>
         </div>
       </header>
 
-      {bannerOpen && (
-        <div className="flex h-[62px] shrink-0 items-center gap-4 border-b border-line-soft bg-banner px-4 md:px-[22px]">
-          <span className="shrink-0 text-ink-2">
-            <KeyIcon size={21} />
-          </span>
-          <p className="min-w-0 truncate text-base text-ink-2">
-            Add your own API key to chat for real.{' '}
-            <Link to="/app/settings" className="font-semibold text-accent-ink hover:underline">
-              Set up a provider
-            </Link>
-          </p>
-          <button
-            aria-label="Dismiss"
-            onClick={() => setBannerOpen(false)}
-            className="ml-auto shrink-0 text-ink-3 hover:text-ink"
-          >
-            <CloseIcon />
-          </button>
-        </div>
-      )}
+      <div className="wallpaper min-h-0 flex-1">
+        <MessageScrollerProvider autoScroll defaultScrollPosition="end">
+          <MessageScroller>
+            <MessageScrollerViewport>
+              <MessageScrollerContent className="justify-end gap-1 px-3 pt-6 pb-4 md:px-14">
+                <MessageScrollerItem>
+                  <Marker className="justify-center">
+                    <MarkerContent className="max-w-[505px] rounded-md bg-background px-5 py-3 text-center text-[15px] leading-[1.55] shadow-soft">
+                      Replies are generated by {persona.name}, an AI persona running on your own API key.
+                      Some may be inaccurate or unhelpful.
+                    </MarkerContent>
+                  </Marker>
+                </MessageScrollerItem>
 
-      <div className="wallpaper thin-scroll min-h-0 flex-1 overflow-y-auto px-3 pt-6 pb-4 md:px-[58px]">
-        <div className="flex min-h-full flex-col justify-end">
-          <p className="mt-0 mb-3 max-w-[505px] self-center rounded-md bg-surface px-[22px] py-[13px] text-center text-[15px] leading-[1.55] text-ink-3 shadow-soft">
-            Replies are generated by {persona.name}, an AI persona running on your own API key.
-            Some may be inaccurate or unhelpful.
-          </p>
-
-          {isPending && (
-            <p className="self-center rounded-full bg-surface px-[15px] py-[5px] text-[13.5px] text-ink-2 shadow-soft">
-              Loading messages…
-            </p>
-          )}
-          {isError && (
-            <p role="alert" className="self-center rounded-md bg-surface px-4 py-2 text-[14.5px] text-[#9c3f5c] shadow-soft">
-              Couldn’t load messages. Refresh to try again.
-            </p>
-          )}
-
-          {messages.map((msg, i) => {
-            const prev: Message | undefined = i > 0 ? messages[i - 1] : undefined
-            const newDay = !prev || !sameDay(prev.createdAt, msg.createdAt)
-            const startsRun = !prev || newDay || prev.role !== msg.role
-            return (
-              <Fragment key={msg.id}>
-                {newDay && (
-                  <span className="mt-3 self-center rounded-full bg-surface px-[15px] py-[5px] text-[13.5px] text-ink-2 shadow-soft">
-                    {formatDayLabel(msg.createdAt)}
-                  </span>
+                {isPending && (
+                  <MessageScrollerItem>
+                    <div className="flex flex-col gap-2 pt-3" aria-label="Loading messages">
+                      <Skeleton className="h-10 w-2/5 self-end rounded-xl" />
+                      <Skeleton className="h-10 w-1/2 rounded-xl" />
+                    </div>
+                  </MessageScrollerItem>
                 )}
-                <Bubble
-                  msg={{ role: msg.role, text: msg.text, time: formatMessageTime(msg.createdAt) }}
-                  first={startsRun}
-                />
-              </Fragment>
-            )
-          })}
+                {isError && (
+                  <MessageScrollerItem>
+                    <Alert variant="destructive" className="mx-auto mt-3 max-w-[505px]">
+                      <AlertDescription>Couldn’t load messages. Refresh to try again.</AlertDescription>
+                    </Alert>
+                  </MessageScrollerItem>
+                )}
 
-          {typing && (
-            <div className="animate-bubble-in mt-3 flex w-fit items-center gap-1 rounded-md rounded-tl-[3px] bg-surface px-3.5 py-3.5 shadow-soft">
-              {[0, 1, 2].map((d) => (
-                <span
-                  key={d}
-                  className="typing-dot size-[7px] rounded-full bg-ink-3"
-                  style={{ animationDelay: `${d * 0.18}s` }}
-                />
-              ))}
-            </div>
-          )}
-          <div ref={endRef} />
-        </div>
+                {messages.map((msg, i) => {
+                  const prev: ChatMessage | undefined = i > 0 ? messages[i - 1] : undefined
+                  const newDay = !prev || !sameDay(prev.createdAt, msg.createdAt)
+                  const startsRun = !prev || newDay || prev.role !== msg.role
+                  const out = msg.role === 'user'
+                  const slash = out ? /^(\/\w+)(\s.*)?$/s.exec(msg.text) : null
+                  return (
+                    <Fragment key={msg.id}>
+                      {newDay && (
+                        <MessageScrollerItem className="mt-3">
+                          <Marker className="justify-center">
+                            <MarkerContent className="rounded-full bg-background px-3.5 py-1 shadow-soft">
+                              {formatDayLabel(msg.createdAt)}
+                            </MarkerContent>
+                          </Marker>
+                        </MessageScrollerItem>
+                      )}
+                      <MessageScrollerItem messageId={msg.id} scrollAnchor={out} className={cn(startsRun && 'mt-2')}>
+                        <Message align={out ? 'end' : 'start'}>
+                          <MessageContent>
+                            <Bubble variant={out ? 'tinted' : 'outline'} align={out ? 'end' : 'start'} className="max-w-[85%] md:max-w-[62%]">
+                              <BubbleContent
+                                className={cn('text-base shadow-soft', startsRun && (out ? 'rounded-tr-sm' : 'rounded-tl-sm'))}
+                              >
+                                <span className="break-words whitespace-pre-wrap">
+                                  {slash ? (
+                                    <>
+                                      <span className="font-medium text-brand-ink">{slash[1]}</span>
+                                      {slash[2]}
+                                    </>
+                                  ) : (
+                                    msg.text
+                                  )}
+                                </span>
+                                <span className="ml-2 inline-flex items-center gap-1 align-[-2px] text-xs whitespace-nowrap text-muted-foreground">
+                                  {formatMessageTime(msg.createdAt)}
+                                  {out && <CheckCheckIcon className="size-4 text-read" aria-hidden="true" />}
+                                </span>
+                              </BubbleContent>
+                            </Bubble>
+                          </MessageContent>
+                        </Message>
+                      </MessageScrollerItem>
+                    </Fragment>
+                  )
+                })}
+
+                {typing && (
+                  <MessageScrollerItem className="mt-2">
+                    <Message align="start">
+                      <MessageContent>
+                        <Bubble variant="outline" align="start">
+                          <BubbleContent className="rounded-tl-sm text-base shadow-soft">
+                            <span className="shimmer" role="status">
+                              typing…
+                            </span>
+                          </BubbleContent>
+                        </Bubble>
+                      </MessageContent>
+                    </Message>
+                  </MessageScrollerItem>
+                )}
+              </MessageScrollerContent>
+            </MessageScrollerViewport>
+            <MessageScrollerButton />
+          </MessageScroller>
+        </MessageScrollerProvider>
       </div>
 
-      <div className="wallpaper shrink-0 px-[19px] pt-2.5 pb-[11px]">
-        {sendError && (
-          <p role="alert" className="mt-0 mb-2 text-center text-[13.5px] text-[#9c3f5c]">
-            Couldn’t send that. Your message is back in the box. Try again.
+      <div className="wallpaper shrink-0 px-4 pt-2 pb-3">
+        {!connectionsPending && resolution.status !== 'ready' && (
+          <SetupNotice resolution={resolution} personaId={persona.id} personaName={persona.name} />
+        )}
+        {resolution.status === 'ready' && vault.status !== 'unlocked' && (
+          <p role="status" className="mt-0 mb-2 text-center text-[13.5px] text-muted-foreground">
+            Unlock your key vault to chat.
           </p>
+        )}
+        {replyError && (
+          <ReplyNotice error={replyError} personaId={persona.id} onRetry={() => void generateReply(messages)} />
+        )}
+        {sendFailed && (
+          <Alert variant="destructive" className="mx-auto mb-2 max-w-[640px]">
+            <AlertDescription>Couldn’t send that. Your message is back in the box. Try again.</AlertDescription>
+          </Alert>
         )}
         <form
           onSubmit={(e) => {
             e.preventDefault()
             void send()
           }}
-          className="flex h-[54px] items-center gap-4 rounded-[27px] bg-surface pr-[23px] pl-[18px] shadow-[var(--shadow-soft),inset_0_0_0_1px_rgba(18,32,31,0.035)] focus-within:outline-2 focus-within:outline-accent"
         >
-          <button type="button" aria-label="Emoji" className="text-ink-2 transition duration-250 ease-pop hover:scale-[1.06] hover:text-accent">
-            <SmileIcon />
-          </button>
-          <button type="button" aria-label="Attach" className="text-ink-2 transition duration-250 ease-pop hover:scale-[1.06] hover:text-accent">
-            <AttachIcon />
-          </button>
-          <input
-            name="message"
-            autoComplete="off"
-            aria-label="Message"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="Write a message…"
-            className="min-w-0 flex-1 bg-transparent pl-0.5 text-[17px] text-ink outline-none placeholder:text-ink-3"
-          />
-          {draft.trim() ? (
-            <button type="submit" aria-label="Send" className="text-accent transition duration-250 ease-pop hover:scale-[1.06]">
-              <SendIcon />
-            </button>
-          ) : (
-            <button type="button" aria-label="Voice message" className="text-ink-2 transition duration-250 ease-pop hover:scale-[1.06] hover:text-accent">
-              <MicIcon />
-            </button>
-          )}
+          <InputGroup className="h-[54px] rounded-full bg-background shadow-soft">
+            <InputGroupAddon>
+              <InputGroupButton variant="ghost" size="icon-sm" aria-label="Emoji" className="rounded-full">
+                <SmileIcon />
+              </InputGroupButton>
+              <InputGroupButton variant="ghost" size="icon-sm" aria-label="Attach" className="rounded-full">
+                <PaperclipIcon />
+              </InputGroupButton>
+            </InputGroupAddon>
+            <InputGroupInput
+              name="message"
+              autoComplete="off"
+              aria-label="Message"
+              value={draft}
+              disabled={!canReply}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={canReply || connectionsPending ? 'Write a message…' : 'Set up a model to start chatting…'}
+              className="text-[17px]"
+            />
+            <InputGroupAddon align="inline-end">
+              {draft.trim() ? (
+                <InputGroupButton type="submit" variant="default" size="icon-sm" aria-label="Send" className="rounded-full">
+                  <SendHorizontalIcon />
+                </InputGroupButton>
+              ) : (
+                <InputGroupButton variant="ghost" size="icon-sm" aria-label="Voice message" className="rounded-full">
+                  <MicIcon />
+                </InputGroupButton>
+              )}
+            </InputGroupAddon>
+          </InputGroup>
         </form>
       </div>
     </section>

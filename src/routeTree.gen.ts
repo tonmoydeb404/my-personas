@@ -21,6 +21,10 @@ import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AppPersonaIdIndexRouteImport } from './routes/app.$personaId.index'
 import { Route as AppPersonaIdChatIdRouteImport } from './routes/app.$personaId.$chatId'
 import { Route as AppPersonasNewRouteImport } from './routes/app.personas.new'
+import { Route as AppSettingsIndexRouteImport } from './routes/app.settings.index'
+import { Route as AppSettingsConnectionsRouteImport } from './routes/app.settings.connections'
+import { Route as AppSettingsProfileRouteImport } from './routes/app.settings.profile'
+import { Route as AppSettingsVaultRouteImport } from './routes/app.settings.vault'
 import { Route as AppPersonasPersonaIdEditRouteImport } from './routes/app.personas.$personaId.edit'
 
 const IndexRoute = IndexRouteImport.update({
@@ -83,6 +87,26 @@ const AppPersonasNewRoute = AppPersonasNewRouteImport.update({
   path: '/personas/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
+  id: '/connections',
+  path: '/connections',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsProfileRoute = AppSettingsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsVaultRoute = AppSettingsVaultRouteImport.update({
+  id: '/vault',
+  path: '/vault',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppPersonasPersonaIdEditRoute =
   AppPersonasPersonaIdEditRouteImport.update({
     id: '/personas/$personaId/edit',
@@ -96,26 +120,33 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/app/$personaId': typeof AppPersonaIdRouteWithChildren
-  '/app/settings': typeof AppSettingsRoute
+  '/app/settings': typeof AppSettingsRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/app/': typeof AppIndexRoute
   '/auth/': typeof AuthIndexRoute
   '/app/$personaId/$chatId': typeof AppPersonaIdChatIdRoute
   '/app/personas/new': typeof AppPersonasNewRoute
+  '/app/settings/connections': typeof AppSettingsConnectionsRoute
+  '/app/settings/profile': typeof AppSettingsProfileRoute
+  '/app/settings/vault': typeof AppSettingsVaultRoute
   '/app/$personaId/': typeof AppPersonaIdIndexRoute
+  '/app/settings/': typeof AppSettingsIndexRoute
   '/app/personas/$personaId/edit': typeof AppPersonasPersonaIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
-  '/app/settings': typeof AppSettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/app': typeof AppIndexRoute
   '/auth': typeof AuthIndexRoute
   '/app/$personaId/$chatId': typeof AppPersonaIdChatIdRoute
   '/app/personas/new': typeof AppPersonasNewRoute
+  '/app/settings/connections': typeof AppSettingsConnectionsRoute
+  '/app/settings/profile': typeof AppSettingsProfileRoute
+  '/app/settings/vault': typeof AppSettingsVaultRoute
   '/app/$personaId': typeof AppPersonaIdIndexRoute
+  '/app/settings': typeof AppSettingsIndexRoute
   '/app/personas/$personaId/edit': typeof AppPersonasPersonaIdEditRoute
 }
 export interface FileRoutesById {
@@ -125,13 +156,17 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/app/$personaId': typeof AppPersonaIdRouteWithChildren
-  '/app/settings': typeof AppSettingsRoute
+  '/app/settings': typeof AppSettingsRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/app/': typeof AppIndexRoute
   '/auth/': typeof AuthIndexRoute
   '/app/$personaId/$chatId': typeof AppPersonaIdChatIdRoute
   '/app/personas/new': typeof AppPersonasNewRoute
+  '/app/settings/connections': typeof AppSettingsConnectionsRoute
+  '/app/settings/profile': typeof AppSettingsProfileRoute
+  '/app/settings/vault': typeof AppSettingsVaultRoute
   '/app/$personaId/': typeof AppPersonaIdIndexRoute
+  '/app/settings/': typeof AppSettingsIndexRoute
   '/app/personas/$personaId/edit': typeof AppPersonasPersonaIdEditRoute
 }
 export interface FileRouteTypes {
@@ -148,20 +183,27 @@ export interface FileRouteTypes {
     | '/auth/'
     | '/app/$personaId/$chatId'
     | '/app/personas/new'
+    | '/app/settings/connections'
+    | '/app/settings/profile'
+    | '/app/settings/vault'
     | '/app/$personaId/'
+    | '/app/settings/'
     | '/app/personas/$personaId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/privacy'
     | '/terms'
-    | '/app/settings'
     | '/auth/callback'
     | '/app'
     | '/auth'
     | '/app/$personaId/$chatId'
     | '/app/personas/new'
+    | '/app/settings/connections'
+    | '/app/settings/profile'
+    | '/app/settings/vault'
     | '/app/$personaId'
+    | '/app/settings'
     | '/app/personas/$personaId/edit'
   id:
     | '__root__'
@@ -176,7 +218,11 @@ export interface FileRouteTypes {
     | '/auth/'
     | '/app/$personaId/$chatId'
     | '/app/personas/new'
+    | '/app/settings/connections'
+    | '/app/settings/profile'
+    | '/app/settings/vault'
     | '/app/$personaId/'
+    | '/app/settings/'
     | '/app/personas/$personaId/edit'
   fileRoutesById: FileRoutesById
 }
@@ -275,6 +321,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPersonasNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/settings/': {
+      id: '/app/settings/'
+      path: '/'
+      fullPath: '/app/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/app/settings/connections': {
+      id: '/app/settings/connections'
+      path: '/connections'
+      fullPath: '/app/settings/connections'
+      preLoaderRoute: typeof AppSettingsConnectionsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/app/settings/profile': {
+      id: '/app/settings/profile'
+      path: '/profile'
+      fullPath: '/app/settings/profile'
+      preLoaderRoute: typeof AppSettingsProfileRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/app/settings/vault': {
+      id: '/app/settings/vault'
+      path: '/vault'
+      fullPath: '/app/settings/vault'
+      preLoaderRoute: typeof AppSettingsVaultRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/app/personas/$personaId/edit': {
       id: '/app/personas/$personaId/edit'
       path: '/personas/$personaId/edit'
@@ -299,9 +373,27 @@ const AppPersonaIdRouteWithChildren = AppPersonaIdRoute._addFileChildren(
   AppPersonaIdRouteChildren,
 )
 
+interface AppSettingsRouteChildren {
+  AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
+  AppSettingsProfileRoute: typeof AppSettingsProfileRoute
+  AppSettingsVaultRoute: typeof AppSettingsVaultRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+}
+
+const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
+  AppSettingsProfileRoute: AppSettingsProfileRoute,
+  AppSettingsVaultRoute: AppSettingsVaultRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+}
+
+const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
+  AppSettingsRouteChildren,
+)
+
 interface AppRouteChildren {
   AppPersonaIdRoute: typeof AppPersonaIdRouteWithChildren
-  AppSettingsRoute: typeof AppSettingsRoute
+  AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppPersonasNewRoute: typeof AppPersonasNewRoute
   AppPersonasPersonaIdEditRoute: typeof AppPersonasPersonaIdEditRoute
@@ -309,7 +401,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppPersonaIdRoute: AppPersonaIdRouteWithChildren,
-  AppSettingsRoute: AppSettingsRoute,
+  AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppPersonasNewRoute: AppPersonasNewRoute,
   AppPersonasPersonaIdEditRoute: AppPersonasPersonaIdEditRoute,

@@ -1,10 +1,33 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { Avatar, PlusSquareIcon, SettingsIcon, SignOutIcon, SparkMark } from '#/components'
+import { LogOutIcon, SettingsIcon, SquarePlusIcon } from 'lucide-react'
+import { cn } from 'cn'
+import {
+  Avatar,
+  AvatarFallback,
+  Button,
+  PersonaAvatar,
+  Separator,
+  SparkMark,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#/components'
 import { useSignOut } from '#/features/auth'
 import { usePersonas } from '#/data'
 
-const toolBtn =
-  'flex size-10 items-center justify-center rounded-md text-ink-2 transition-colors duration-250 ease-pop hover:bg-ink/6 hover:text-ink'
+/** A small icon button with a tooltip, for the rail's tools. */
+function RailButton({ label, children, ...props }: { label: string; children: React.ReactNode } & React.ComponentProps<typeof Button>) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon-lg" aria-label={label} {...props}>
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 /**
  * Desktop-only narrow rail listing every persona as an avatar.
@@ -21,74 +44,84 @@ export function PersonaSidebar({ userName }: { userName: string }) {
   return (
     <nav
       aria-label="Personas"
-      className="hidden w-[72px] shrink-0 flex-col items-center border-r border-line bg-rail pt-3 pb-4 md:flex"
+      className="hidden w-[72px] shrink-0 flex-col items-center border-r bg-rail pt-3 pb-4 md:flex"
     >
-      <Link
-        to="/app"
-        aria-label="All personas"
-        className="flex size-10 items-center justify-center rounded-md bg-accent shadow-[0_4px_10px_-4px_rgba(15,125,118,0.55)]"
-      >
-        <SparkMark size={26} />
-      </Link>
+      <Button asChild size="icon-lg" className="size-10 rounded-lg">
+        <Link to="/app" aria-label="All personas">
+          <SparkMark size={26} />
+        </Link>
+      </Button>
 
-      <div className="my-3 h-px w-8 bg-line" />
+      <Separator className="my-3 w-8" />
 
-      <ul className="no-scrollbar flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-x-hidden overflow-y-auto py-1">
+      <ul className="no-scrollbar m-0 flex min-h-0 w-full flex-1 list-none flex-col items-center gap-3 overflow-x-hidden overflow-y-auto p-0 py-1">
         {personas.map((p) => {
           const active = p.id === personaId
           return (
             <li key={p.id} className="relative">
-              <Link
-                to="/app/$personaId"
-                params={{ personaId: p.id }}
-                aria-label={p.name}
-                aria-current={active ? 'page' : undefined}
-                title={p.name}
-                className={`relative flex rounded-full p-[3px] transition duration-250 ease-pop ${
-                  active ? 'ring-2 ring-accent' : 'hover:scale-105'
-                }`}
-              >
-                <Avatar name={p.name} seed={p.id} size={42} />
-              </Link>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    to="/app/$personaId"
+                    params={{ personaId: p.id }}
+                    aria-label={p.name}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex rounded-full p-[3px] transition duration-200',
+                      active ? 'ring-2 ring-primary' : 'hover:scale-105',
+                    )}
+                  >
+                    <PersonaAvatar name={p.name} seed={p.id} size={42} />
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right">{p.name}</TooltipContent>
+              </Tooltip>
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-1/2 -left-[10px] h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-accent"
+                  className="absolute top-1/2 -left-[10px] h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-primary"
                 />
               )}
             </li>
           )
         })}
         <li>
-          <Link
-            to="/app/personas/new"
-            aria-label="New persona"
-            title="New persona"
-            className="flex size-[42px] items-center justify-center rounded-full border border-dashed border-ink-3/60 text-ink-2 transition-colors duration-250 ease-pop hover:border-accent hover:text-accent"
-          >
-            <PlusSquareIcon size={20} />
-          </Link>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild variant="outline" size="icon-lg" className="size-[42px] rounded-full border-2 border-dashed border-muted-foreground/40 bg-transparent hover:border-primary hover:bg-transparent hover:text-primary">
+                <Link to="/app/personas/new" aria-label="New persona">
+                  <SquarePlusIcon />
+                </Link>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">New persona</TooltipContent>
+          </Tooltip>
         </li>
         {isError && (
-          <li role="alert" className="px-1 text-center text-[11px] leading-tight text-ink-3">
+          <li role="alert" className="px-1 text-center text-[11px] leading-tight text-muted-foreground">
             Couldn’t load
           </li>
         )}
       </ul>
 
-      <Link to="/app/settings" className={`${toolBtn} mt-2`} aria-label="Settings" title="Settings">
-        <SettingsIcon size={22} />
-      </Link>
-      <button onClick={() => void signOut()} className={toolBtn} aria-label="Sign out" title="Sign out">
-        <SignOutIcon />
-      </button>
-      <span
-        role="img"
-        aria-label="Your profile"
-        className="mt-3 flex size-9 shrink-0 items-center justify-center rounded-full border border-ink/8 bg-accent-soft text-sm font-semibold text-accent-ink"
-      >
-        {userName.trim().charAt(0).toUpperCase() || '?'}
-      </span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button asChild variant="ghost" size="icon-lg" className="mt-2">
+            <Link to="/app/settings" aria-label="Settings">
+              <SettingsIcon />
+            </Link>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="right">Settings</TooltipContent>
+      </Tooltip>
+      <RailButton label="Sign out" onClick={() => void signOut()}>
+        <LogOutIcon />
+      </RailButton>
+      <Avatar className="mt-3 size-9" role="img" aria-label="Your profile">
+        <AvatarFallback className="bg-brand-soft font-semibold text-brand-ink">
+          {userName.trim().charAt(0).toUpperCase() || '?'}
+        </AvatarFallback>
+      </Avatar>
     </nav>
   )
 }

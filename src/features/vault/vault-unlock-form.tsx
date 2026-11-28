@@ -1,6 +1,17 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ErrorText, Field, fieldClass, primaryButton } from '#/components'
+import {
+  Button,
+  Checkbox,
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  Input,
+  Spinner,
+} from '#/components'
 import { useVault } from '#/data'
 
 /**
@@ -17,6 +28,7 @@ export function VaultUnlockForm({
   onForgot?: () => void
 }) {
   const vault = useVault()
+  const id = useId()
   const [passphrase, setPassphrase] = useState('')
   const [remember, setRemember] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,33 +49,46 @@ export function VaultUnlockForm({
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
-      <Field label="Vault passphrase">
-        <input
-          type="password"
-          name="vault-passphrase"
-          autoComplete="current-password"
-          autoFocus={autoFocus}
-          value={passphrase}
-          onChange={(e) => setPassphrase(e.target.value)}
-          className={fieldClass}
-        />
-      </Field>
-      <label className="flex items-center gap-2.5 text-[15px]">
-        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-accent" />
-        Keep this vault unlocked on this device
-      </label>
-      {error && <ErrorText>{error}</ErrorText>}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <button type="submit" disabled={busy || !passphrase} className={primaryButton}>
-          {busy ? 'Unlocking…' : 'Unlock'}
-        </button>
-        {onForgot && (
-          <button type="button" onClick={onForgot} className="text-[15px] text-ink-2 underline underline-offset-4 hover:text-ink">
-            Forgot passphrase?
-          </button>
-        )}
-      </div>
+    <form onSubmit={(e) => void handleSubmit(e)}>
+      <FieldGroup>
+        <Field data-invalid={error ? true : undefined}>
+          <FieldLabel htmlFor={`${id}-pass`}>Vault passphrase</FieldLabel>
+          <Input
+            id={`${id}-pass`}
+            type="password"
+            name="vault-passphrase"
+            autoComplete="current-password"
+            autoFocus={autoFocus}
+            aria-invalid={error ? true : undefined}
+            value={passphrase}
+            onChange={(e) => setPassphrase(e.target.value)}
+          />
+          <FieldError>{error}</FieldError>
+        </Field>
+        <Field orientation="horizontal">
+          <Checkbox id={`${id}-remember`} checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+          <FieldContent>
+            <FieldLabel htmlFor={`${id}-remember`} className="font-normal">
+              Don’t ask for my passphrase again on this device
+            </FieldLabel>
+            <FieldDescription>
+              Saves an unlock key in this browser. Anyone who can use this browser can open your vault, so
+              only turn it on for a device you trust.
+            </FieldDescription>
+          </FieldContent>
+        </Field>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Button type="submit" disabled={busy || !passphrase}>
+            {busy && <Spinner data-icon="inline-start" />}
+            {busy ? 'Unlocking…' : 'Unlock'}
+          </Button>
+          {onForgot && (
+            <Button type="button" variant="link" onClick={onForgot} className="px-0 text-muted-foreground">
+              Forgot passphrase?
+            </Button>
+          )}
+        </div>
+      </FieldGroup>
     </form>
   )
 }

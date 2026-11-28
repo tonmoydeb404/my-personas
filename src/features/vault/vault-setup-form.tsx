@@ -1,6 +1,17 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ErrorText, Field, fieldClass, primaryButton } from '#/components'
+import {
+  Button,
+  Checkbox,
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  Input,
+  Spinner,
+} from '#/components'
 import { useVault } from '#/data'
 import { validatePassphrase } from '#/lib/vault'
 
@@ -11,6 +22,7 @@ import { validatePassphrase } from '#/lib/vault'
  */
 export function VaultSetupForm({ autoFocus = false }: { autoFocus?: boolean }) {
   const vault = useVault()
+  const id = useId()
   const [passphrase, setPassphrase] = useState('')
   const [confirm, setConfirm] = useState('')
   const [remember, setRemember] = useState(false)
@@ -35,41 +47,55 @@ export function VaultSetupForm({ autoFocus = false }: { autoFocus?: boolean }) {
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
-      <p className="m-0 text-[15px] leading-relaxed text-ink-2">
-        Your API keys are encrypted in this browser before they are saved. Nobody else can read them,
-        including us. <strong>If you forget this passphrase it can’t be recovered</strong>, and you would
-        need to enter your keys again.
-      </p>
-      <Field label="Vault passphrase" hint="At least 12 characters. A few random words work well.">
-        <input
-          type="password"
-          name="vault-passphrase"
-          autoComplete="new-password"
-          autoFocus={autoFocus}
-          value={passphrase}
-          onChange={(e) => setPassphrase(e.target.value)}
-          className={fieldClass}
-        />
-      </Field>
-      <Field label="Confirm passphrase">
-        <input
-          type="password"
-          name="vault-passphrase-confirm"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          className={fieldClass}
-        />
-      </Field>
-      <label className="flex items-center gap-2.5 text-[15px]">
-        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-accent" />
-        Keep this vault unlocked on this device
-      </label>
-      {error && <ErrorText>{error}</ErrorText>}
-      <button type="submit" disabled={busy} className={`${primaryButton} self-start`}>
-        {busy ? 'Creating…' : 'Create vault'}
-      </button>
+    <form onSubmit={(e) => void handleSubmit(e)}>
+      <FieldGroup>
+        <p className="m-0 text-sm leading-relaxed text-muted-foreground">
+          Your API keys are encrypted in this browser before they are saved. Nobody else can read them,
+          including us. <strong className="text-foreground">If you forget this passphrase it can’t be recovered</strong>,
+          and you would need to enter your keys again.
+        </p>
+        <Field>
+          <FieldLabel htmlFor={`${id}-pass`}>Vault passphrase</FieldLabel>
+          <Input
+            id={`${id}-pass`}
+            type="password"
+            name="vault-passphrase"
+            autoComplete="new-password"
+            autoFocus={autoFocus}
+            value={passphrase}
+            onChange={(e) => setPassphrase(e.target.value)}
+          />
+          <FieldDescription>Pick something you’ll remember. A longer one is harder to guess.</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${id}-confirm`}>Confirm passphrase</FieldLabel>
+          <Input
+            id={`${id}-confirm`}
+            type="password"
+            name="vault-passphrase-confirm"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        </Field>
+        <Field orientation="horizontal">
+          <Checkbox id={`${id}-remember`} checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+          <FieldContent>
+            <FieldLabel htmlFor={`${id}-remember`} className="font-normal">
+              Don’t ask for my passphrase again on this device
+            </FieldLabel>
+            <FieldDescription>
+              Saves an unlock key in this browser. Anyone who can use this browser can open your vault, so
+              only turn it on for a device you trust.
+            </FieldDescription>
+          </FieldContent>
+        </Field>
+        <FieldError>{error}</FieldError>
+        <Button type="submit" disabled={busy} className="self-start">
+          {busy && <Spinner data-icon="inline-start" />}
+          {busy ? 'Creating…' : 'Create vault'}
+        </Button>
+      </FieldGroup>
     </form>
   )
 }

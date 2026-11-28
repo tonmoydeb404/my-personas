@@ -1,12 +1,25 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { LogOutIcon, SearchIcon, SettingsIcon, SquarePlusIcon } from 'lucide-react'
 import {
-  Avatar,
-  ChevronDownIcon,
-  PlusSquareIcon,
-  SearchIcon,
-  SettingsIcon,
-  SignOutIcon,
+  Alert,
+  AlertDescription,
+  Badge,
+  Button,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+  PersonaAvatar,
+  Skeleton,
+  ToggleGroup,
+  ToggleGroupItem,
 } from '#/components'
 import { useSignOut } from '#/features/auth'
 import { useChats, usePersonas } from '#/data'
@@ -42,48 +55,33 @@ export function PersonaList() {
     )
     .filter((p) => !q || p.name.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q))
 
-  const chip = (id: Filter, label: string, count?: number) => (
-    <button
-      onClick={() => setFilter(id)}
-      aria-pressed={filter === id}
-      className={`inline-flex h-[29px] items-center gap-1.5 rounded-[15px] border px-[13px] text-[15px] whitespace-nowrap transition duration-250 ease-pop active:scale-[0.97] ${
-        filter === id
-          ? 'border-transparent bg-accent-soft font-medium text-accent-ink'
-          : 'border-line bg-surface text-ink-2 hover:bg-hover'
-      }`}
-    >
-      {label}
-      {count ? <span className="text-[12.5px] text-ink-3">{count}</span> : null}
-    </button>
-  )
-
-  const iconBtn =
-    'flex size-9 items-center justify-center rounded-full text-ink-2 transition duration-250 ease-pop hover:bg-hover hover:text-ink'
-
   return (
-    <section
-      aria-label="Conversations"
-      className="flex min-h-0 w-full flex-1 flex-col bg-surface md:hidden"
-    >
-      <header className="flex h-[67px] shrink-0 items-center pr-[23px] pl-[21px]">
-        <h1 className="m-0 text-[23px] font-bold tracking-[-0.018em] text-accent">Personas</h1>
-        <div className="ml-auto flex items-center gap-[18px]">
-          <Link to="/app/personas/new" aria-label="New persona" className={iconBtn}>
-            <PlusSquareIcon />
-          </Link>
-          <Link to="/app/settings" aria-label="Settings" className={iconBtn}>
-            <SettingsIcon />
-          </Link>
-          <button onClick={() => void signOut()} aria-label="Sign out" className={iconBtn}>
-            <SignOutIcon />
-          </button>
+    <section aria-label="Conversations" className="flex min-h-0 w-full flex-1 flex-col bg-background md:hidden">
+      <header className="flex h-[67px] shrink-0 items-center pr-3 pl-5">
+        <h1 className="m-0 text-[23px] font-bold tracking-[-0.018em] text-brand">Personas</h1>
+        <div className="ml-auto flex items-center gap-1">
+          <Button asChild variant="ghost" size="icon">
+            <Link to="/app/personas/new" aria-label="New persona">
+              <SquarePlusIcon />
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" size="icon">
+            <Link to="/app/settings" aria-label="Settings">
+              <SettingsIcon />
+            </Link>
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label="Sign out">
+            <LogOutIcon />
+          </Button>
         </div>
       </header>
 
-      <div className="mt-1 px-[21px]">
-        <label className="flex h-[39px] items-center gap-[13px] rounded-[20px] bg-field px-4 text-[15px] text-ink-3 transition-colors duration-300 ease-pop focus-within:outline-2 focus-within:outline-accent hover:bg-[#eef2f2]">
-          <SearchIcon />
-          <input
+      <div className="flex flex-col gap-3 px-5 pb-1">
+        <InputGroup className="h-[39px] rounded-full border-transparent bg-muted">
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+          <InputGroupInput
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             type="search"
@@ -91,87 +89,93 @@ export function PersonaList() {
             autoComplete="off"
             aria-label="Search personas"
             placeholder="Search personas…"
-            className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-3"
           />
-        </label>
-      </div>
-
-      <div className="mt-[15px] flex items-center gap-2 px-[21px]">
-        {chip('all', 'All')}
-        {chip('unread', 'Unread', unreadPersonas)}
-        {chip('pinned', 'Pinned')}
-        <button
-          aria-label="More filters"
-          className="flex size-[29px] items-center justify-center rounded-[15px] border border-line bg-surface text-ink-2 hover:bg-hover"
+        </InputGroup>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          spacing={2}
+          value={filter}
+          onValueChange={(value) => value && setFilter(value as Filter)}
+          aria-label="Filter personas"
         >
-          <ChevronDownIcon />
-        </button>
+          <ToggleGroupItem value="all">All</ToggleGroupItem>
+          <ToggleGroupItem value="unread">Unread{unreadPersonas > 0 ? ` ${unreadPersonas}` : ''}</ToggleGroupItem>
+          <ToggleGroupItem value="pinned">Pinned</ToggleGroupItem>
+        </ToggleGroup>
       </div>
 
-      <div className="thin-scroll mt-[13px] min-h-0 flex-1 overflow-y-auto">
-        {visible.map((p) => {
-          const latest = latestByPersona.get(p.id)
-          const unread = unreadByPersona.get(p.id) ?? 0
-          return (
-            <Link
-              key={p.id}
-              to="/app/$personaId"
-              params={{ personaId: p.id }}
-              className="mx-2.5 flex h-[77px] items-center gap-4 rounded-md pr-2 pl-[15px] transition-colors duration-200 ease-pop hover:bg-hover"
-            >
-              <Avatar name={p.name} seed={p.id} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline gap-2.5">
-                  <span className="min-w-0 truncate text-[16.5px] font-medium tracking-[-0.005em]">
-                    {p.name}
-                  </span>
-                  {latest && (
-                    <span className={`ml-auto shrink-0 text-[13px] ${unread ? 'text-accent' : 'text-ink-3'}`}>
-                      {formatListTime(latest.lastMessageAt)}
-                    </span>
-                  )}
-                </div>
-                <div className="mt-[5px] flex items-center gap-2.5">
-                  <span className="min-w-0 flex-1 truncate text-[15px] text-ink-3">
-                    {latest?.lastMessagePreview || p.tagline || 'No messages yet'}
-                  </span>
+      <div className="thin-scroll mt-3 min-h-0 flex-1 overflow-y-auto px-2.5">
+        <ItemGroup>
+          {visible.map((p) => {
+            const latest = latestByPersona.get(p.id)
+            const unread = unreadByPersona.get(p.id) ?? 0
+            return (
+              <Item key={p.id} asChild>
+                <Link to="/app/$personaId" params={{ personaId: p.id }}>
+                  <ItemMedia>
+                    <PersonaAvatar name={p.name} seed={p.id} />
+                  </ItemMedia>
+                  <ItemContent className="min-w-0">
+                    <ItemTitle className="w-full min-w-0 justify-between gap-2">
+                      <span className="truncate">{p.name}</span>
+                      {latest && (
+                        <span className={unread ? 'shrink-0 text-xs font-normal text-brand' : 'shrink-0 text-xs font-normal text-muted-foreground'}>
+                          {formatListTime(latest.lastMessageAt)}
+                        </span>
+                      )}
+                    </ItemTitle>
+                    <ItemDescription className="truncate">
+                      {latest?.lastMessagePreview || p.tagline || 'No messages yet'}
+                    </ItemDescription>
+                  </ItemContent>
                   {unread > 0 && (
-                    <span className="block h-[21px] min-w-[21px] shrink-0 rounded-[11px] bg-accent px-[5px] text-center text-xs leading-[21px] font-semibold text-[#f4fbfa]">
-                      {unread}
-                    </span>
+                    <ItemActions>
+                      <Badge>{unread}</Badge>
+                    </ItemActions>
                   )}
+                </Link>
+              </Item>
+            )
+          })}
+        </ItemGroup>
+
+        {isPending && (
+          <div className="flex flex-col gap-4 px-3 py-2" aria-label="Loading personas">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex items-center gap-4">
+                <Skeleton className="size-[51px] shrink-0 rounded-full" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-3 w-3/4" />
                 </div>
               </div>
-            </Link>
-          )
-        })}
-
-        {isPending && <p className="px-8 py-10 text-center text-[15px] text-ink-3">Loading…</p>}
+            ))}
+          </div>
+        )}
         {isError && (
-          <p role="alert" className="px-8 py-10 text-center text-[15px] text-ink-3">
-            Couldn’t load your personas. Check your connection and refresh.
-          </p>
+          <Alert variant="destructive" className="mx-3 my-4 w-auto">
+            <AlertDescription>Couldn’t load your personas. Check your connection and refresh.</AlertDescription>
+          </Alert>
         )}
         {!isPending && !isError && personas.length === 0 && (
-          <p className="px-8 py-10 text-center text-[15px] text-ink-3">
+          <p className="px-8 py-10 text-center text-sm text-muted-foreground">
             No personas yet. Create your first one below.
           </p>
         )}
         {personas.length > 0 && visible.length === 0 && (
-          <p className="px-8 py-10 text-center text-[15px] text-ink-3">No personas match.</p>
+          <p className="px-8 py-10 text-center text-sm text-muted-foreground">No personas match.</p>
         )}
       </div>
 
-      <footer className="flex h-[67px] shrink-0 items-center justify-center border-t border-line bg-surface">
-        <Link
-          to="/app/personas/new"
-          className="flex items-center gap-[15px] text-base text-accent-ink transition-opacity duration-250 ease-pop hover:opacity-75"
-        >
-          <span className="flex size-9 items-center justify-center rounded-md bg-accent text-[#f4fbfa] shadow-[0_4px_10px_-4px_rgba(15,125,118,0.55)]">
-            <PlusSquareIcon />
-          </span>
-          Create a persona
-        </Link>
+      <footer className="flex h-[67px] shrink-0 items-center justify-center border-t bg-background">
+        <Button asChild>
+          <Link to="/app/personas/new">
+            <SquarePlusIcon data-icon="inline-start" />
+            Create a persona
+          </Link>
+        </Button>
       </footer>
     </section>
   )

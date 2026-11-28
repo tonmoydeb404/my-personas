@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { dangerButton, ErrorText, secondaryButton } from '#/components'
+import { Alert, AlertDescription, Button, Spinner } from '#/components'
 import { useVault } from '#/data'
 
 /**
  * Confirmation for a forgotten passphrase. Nothing can be recovered (spec 06), so the
  * only way forward is deleting the vault and every saved key; the user then sets a new passphrase.
- * Cancel is the safe default and gets the autofocus.
+ * "Go back" is the safe default and gets the autofocus.
  */
 export function ForgotPassphrase({ onCancel }: { onCancel: () => void }) {
   const vault = useVault()
@@ -25,18 +25,23 @@ export function ForgotPassphrase({ onCancel }: { onCancel: () => void }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="m-0 text-[15px] leading-relaxed text-ink-2">
+      <p className="m-0 text-sm leading-relaxed text-muted-foreground">
         Your keys are encrypted with your passphrase, so we can’t recover them. You can delete the
         vault and every saved key, then set a new passphrase and add your keys again.
       </p>
-      {error && <ErrorText>{error}</ErrorText>}
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" autoFocus onClick={onCancel} className={secondaryButton}>
+        <Button type="button" variant="outline" autoFocus onClick={onCancel}>
           Go back
-        </button>
-        <button type="button" disabled={busy} onClick={() => void handleReset()} className={dangerButton}>
+        </Button>
+        <Button type="button" variant="destructive" disabled={busy} onClick={() => void handleReset()}>
+          {busy && <Spinner data-icon="inline-start" />}
           {busy ? 'Deleting…' : 'Delete keys and start over'}
-        </button>
+        </Button>
       </div>
     </div>
   )

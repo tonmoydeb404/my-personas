@@ -1,4 +1,3 @@
-/** Chat feature: the session list, the conversation pane and message bubbles. */
+/** Chat feature: the session list and the conversation pane. */
 export * from './conversation'
-export * from './message-bubble'
 export * from './session-list'

@@ -40,27 +40,28 @@ export function OnboardingDialog() {
   if (unlocked && !needsName) return null
 
   let title: string
+  let description: string | undefined
   let body: ReactNode
   if (needsName) {
     title = 'Welcome'
+    description = 'Let’s get you set up. It only takes a minute.'
     body = <NameStep onDone={() => setNameConfirmed(true)} />
   } else if (vault.status === 'no-vault') {
     title = 'Create your key vault'
+    description = 'This protects the API keys you add.'
     body = <VaultSetupForm autoFocus />
   } else if (forgetting) {
     title = 'Delete your saved keys?'
     body = <ForgotPassphrase onCancel={() => setForgetting(false)} />
   } else {
     title = 'Unlock your key vault'
-    body = (
-      <>
-        <p className="m-0 text-[15px] leading-relaxed text-ink-2">
-          Enter your passphrase to use your saved providers.
-        </p>
-        <VaultUnlockForm autoFocus onForgot={() => setForgetting(true)} />
-      </>
-    )
+    description = 'Enter your passphrase to use your saved providers.'
+    body = <VaultUnlockForm autoFocus onForgot={() => setForgetting(true)} />
   }
 
-  return <ResponsiveDialog title={title}>{body}</ResponsiveDialog>
+  return (
+    <ResponsiveDialog title={title} description={description}>
+      {body}
+    </ResponsiveDialog>
+  )
 }

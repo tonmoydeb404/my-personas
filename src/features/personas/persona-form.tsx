@@ -1,17 +1,38 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ChevronLeftIcon } from '#/components'
+import { ChevronLeftIcon } from 'lucide-react'
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  Input,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Spinner,
+  Textarea,
+} from '#/components'
 import {
   DEFAULT_PERSONA_PROMPT,
   PERSONA_LIMITS,
+  useConnectionModels,
+  useConnections,
   useCreatePersona,
   useUpdatePersona,
 } from '#/data'
 import type { Persona } from '#/data'
-
-const fieldClass =
-  'w-full rounded-md border border-line bg-surface px-3.5 py-3 text-[16px] text-ink outline-none transition-colors duration-250 ease-pop placeholder:text-ink-3 focus:border-accent focus:outline-2 focus:outline-accent/30'
+import { PROVIDERS } from '#/lib/providers'
 
 /**
  * Create or edit a persona. Pass `persona` to edit; omit it to create.
@@ -21,15 +42,29 @@ export function PersonaForm({ persona }: { persona?: Persona }) {
   const navigate = useNavigate()
   const create = useCreatePersona()
   const update = useUpdatePersona(persona?.id ?? '')
+  const id = useId()
   const [name, setName] = useState(persona?.name ?? '')
   const [tagline, setTagline] = useState(persona?.tagline ?? '')
   const [systemPrompt, setSystemPrompt] = useState(persona?.systemPrompt ?? DEFAULT_PERSONA_PROMPT)
+  const { data: connections = [] } = useConnections()
+  const [connectionId, setConnectionId] = useState(persona?.chatModel?.connectionId ?? '')
+  const [modelId, setModelId] = useState(persona?.chatModel?.modelId ?? '')
   const [error, setError] = useState<string | null>(null)
+  const modelListId = useId()
+  // Fall back to the first connection when none is chosen yet (or the chosen one was deleted).
+  const activeConnection = connections.find((c) => c.id === connectionId) ?? connections.at(0)
+  const { data: suggestions = [] } = useConnectionModels(activeConnection)
   const saving = create.isPending || update.isPending
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    const input = { name: name.trim(), tagline: tagline.trim(), systemPrompt: systemPrompt.trim() }
+    const trimmedModel = modelId.trim()
+    const input = {
+      name: name.trim(),
+      tagline: tagline.trim(),
+      systemPrompt: systemPrompt.trim(),
+      chatModel: activeConnection && trimmedModel ? { connectionId: activeConnection.id, modelId: trimmedModel } : null,
+    }
     if (!input.name) return setError('Give your persona a name.')
     if (!input.systemPrompt) return setError('Describe how this persona talks and behaves.')
 
@@ -43,80 +78,126 @@ export function PersonaForm({ persona }: { persona?: Persona }) {
   }
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-      <header className="flex h-[67px] shrink-0 items-center gap-3 border-b border-line-soft px-2 md:px-6">
-        <Link
-          to={persona ? '/app/$personaId' : '/app'}
-          params={persona ? { personaId: persona.id } : undefined}
-          aria-label="Back"
-          className="flex size-9 items-center justify-center rounded-full text-ink-2 transition duration-250 ease-pop hover:bg-hover hover:text-ink md:hidden"
-        >
-          <ChevronLeftIcon />
-        </Link>
-        <h1 className="m-0 text-lg font-medium tracking-[-0.008em]">
-          {persona ? 'Edit persona' : 'New persona'}
-        </h1>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+      <header className="flex h-[67px] shrink-0 items-center gap-3 border-b px-2 md:px-6">
+        <Button asChild variant="ghost" size="icon" className="md:hidden">
+          <Link
+            to={persona ? '/app/$personaId' : '/app'}
+            params={persona ? { personaId: persona.id } : undefined}
+            aria-label="Back"
+          >
+            <ChevronLeftIcon />
+          </Link>
+        </Button>
+        <h1 className="m-0 text-lg font-medium tracking-[-0.008em]">{persona ? 'Edit persona' : 'New persona'}</h1>
       </header>
 
-      <form
-        onSubmit={(e) => void handleSubmit(e)}
-        className="thin-scroll min-h-0 flex-1 overflow-y-auto px-5 py-8 md:px-10"
-      >
-        <div className="mx-auto flex max-w-[560px] flex-col gap-6">
-          <label className="flex flex-col gap-2 text-[15px] font-medium">
-            Name
-            <input
+      <form onSubmit={(e) => void handleSubmit(e)} className="thin-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 py-8 md:px-10">
+        <FieldGroup className="mx-auto max-w-[560px]">
+          <Field>
+            <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
+            <Input
+              id={`${id}-name`}
               value={name}
               onChange={(e) => setName(e.target.value)}
               name="name"
               autoComplete="off"
               maxLength={PERSONA_LIMITS.name}
               placeholder="Coach Kai…"
-              className={fieldClass}
             />
-          </label>
+          </Field>
 
-          <label className="flex flex-col gap-2 text-[15px] font-medium">
-            Tagline
-            <input
+          <Field>
+            <FieldLabel htmlFor={`${id}-tagline`}>Tagline</FieldLabel>
+            <Input
+              id={`${id}-tagline`}
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
               name="tagline"
               autoComplete="off"
               maxLength={PERSONA_LIMITS.tagline}
               placeholder="Personal trainer…"
-              className={fieldClass}
             />
-          </label>
+          </Field>
 
-          <label className="flex flex-col gap-2 text-[15px] font-medium">
-            Persona card
-            <textarea
+          <Field>
+            <FieldLabel htmlFor={`${id}-card`}>Persona card</FieldLabel>
+            <Textarea
+              id={`${id}-card`}
               value={systemPrompt}
               onChange={(e) => setSystemPrompt(e.target.value)}
               name="systemPrompt"
               rows={8}
-              className={`${fieldClass} resize-y leading-relaxed`}
+              className="resize-y leading-relaxed"
             />
-            <span className="text-[13.5px] font-normal text-ink-3">
-              Who they are and how they talk. This is sent with every message.
-            </span>
-          </label>
+            <FieldDescription>Who they are and how they talk. This is sent with every message.</FieldDescription>
+          </Field>
 
-          {error && (
-            <p role="alert" className="m-0 text-[14.5px] text-[#9c3f5c]">
-              {error}
-            </p>
-          )}
+          <FieldSet>
+            <FieldLegend variant="label">Model</FieldLegend>
+            {connections.length === 0 ? (
+              <Alert>
+                <AlertDescription>
+                  No provider keys yet.{' '}
+                  <Link to="/app/settings/connections" className="font-medium text-brand-ink underline underline-offset-4">
+                    Add a connection in Settings
+                  </Link>{' '}
+                  to choose a model. You can come back and pick one later.
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor={`${id}-connection`}>Connection</FieldLabel>
+                  <Select value={activeConnection?.id ?? ''} onValueChange={setConnectionId}>
+                    <SelectTrigger id={`${id}-connection`} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {connections.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.label} ({PROVIDERS[c.provider].name})
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`${id}-model`}>Model name</FieldLabel>
+                  <Input
+                    id={`${id}-model`}
+                    value={modelId}
+                    onChange={(e) => setModelId(e.target.value)}
+                    name="model"
+                    list={modelListId}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="For example openai/gpt-4o-mini…"
+                  />
+                  <datalist id={modelListId}>
+                    {suggestions.slice(0, 500).map((m) => (
+                      <option key={m} value={m} />
+                    ))}
+                  </datalist>
+                  <FieldDescription>
+                    {suggestions.length > 0
+                      ? `${suggestions.length} models available. Start typing to search.`
+                      : 'Type the exact model name from your provider. For Azure, use your deployment name.'}
+                  </FieldDescription>
+                </Field>
+              </FieldGroup>
+            )}
+          </FieldSet>
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="self-start rounded-full bg-accent px-7 py-3 text-[16px] font-semibold text-[#f4fbfa] transition duration-250 ease-pop hover:bg-accent-ink active:scale-[0.98] disabled:opacity-60"
-          >
+          <FieldError>{error}</FieldError>
+
+          <Button type="submit" disabled={saving} className="self-start">
+            {saving && <Spinner data-icon="inline-start" />}
             {saving ? 'Saving…' : persona ? 'Save changes' : 'Create persona'}
-          </button>
-        </div>
+          </Button>
+        </FieldGroup>
       </form>
     </section>
   )

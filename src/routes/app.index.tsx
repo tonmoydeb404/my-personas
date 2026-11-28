@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { EmptyPane } from '#/components'
+import { Button, EmptyPane } from '#/components'
 import { PersonaList } from '#/features/personas'
 import { usePersonas } from '#/data'
 
@@ -20,12 +20,9 @@ function AppHome() {
         }
         action={
           hasPersonas ? undefined : (
-            <Link
-              to="/app/personas/new"
-              className="rounded-full bg-accent px-6 py-3 font-semibold text-[#f4fbfa] transition-colors duration-250 ease-pop hover:bg-accent-ink"
-            >
-              New persona
-            </Link>
+            <Button asChild>
+              <Link to="/app/personas/new">New persona</Link>
+            </Button>
           )
         }
       />

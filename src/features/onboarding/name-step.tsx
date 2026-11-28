@@ -1,6 +1,15 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ErrorText, Field, fieldClass, primaryButton } from '#/components'
+import {
+  Button,
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  Input,
+  Spinner,
+} from '#/components'
 import { PERSONA_LIMITS, useCurrentUser, useProfile, useUpdateProfile } from '#/data'
 
 /**
@@ -11,6 +20,7 @@ export function NameStep({ onDone }: { onDone: () => void }) {
   const user = useCurrentUser()
   const { data: profile } = useProfile()
   const update = useUpdateProfile()
+  const id = useId()
   const [name, setName] = useState(profile?.displayName || user.name)
   const [error, setError] = useState<string | null>(null)
 
@@ -29,25 +39,30 @@ export function NameStep({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
-      <p className="m-0 text-[15px] leading-relaxed text-ink-2">
-        We took this from your Google account. Change it if you’d like to go by something else.
-      </p>
-      <Field label="Your name">
-        <input
-          name="name"
-          autoComplete="name"
-          autoFocus
-          maxLength={PERSONA_LIMITS.name}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className={fieldClass}
-        />
-      </Field>
-      {error && <ErrorText>{error}</ErrorText>}
-      <button type="submit" disabled={update.isPending} className={`${primaryButton} self-start`}>
-        {update.isPending ? 'Saving…' : 'Continue'}
-      </button>
+    <form onSubmit={(e) => void handleSubmit(e)}>
+      <FieldGroup>
+        <Field data-invalid={error ? true : undefined}>
+          <FieldLabel htmlFor={`${id}-name`}>Your name</FieldLabel>
+          <Input
+            id={`${id}-name`}
+            name="name"
+            autoComplete="name"
+            autoFocus
+            maxLength={PERSONA_LIMITS.name}
+            aria-invalid={error ? true : undefined}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <FieldDescription>
+            We took this from your Google account. Change it if you’d like to go by something else.
+          </FieldDescription>
+          <FieldError>{error}</FieldError>
+        </Field>
+        <Button type="submit" disabled={update.isPending} className="self-start">
+          {update.isPending && <Spinner data-icon="inline-start" />}
+          {update.isPending ? 'Saving…' : 'Continue'}
+        </Button>
+      </FieldGroup>
     </form>
   )
 }
