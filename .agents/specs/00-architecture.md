@@ -35,8 +35,10 @@ There is no custom backend. Appwrite Functions are not needed for v1.
 
 ```
 src/
-  routes/               pages only: thin, call into lib/
-  components/           UI
+  routes/               pages only: thin, call into features/
+  features/             UI per feature (see .agents/conventions.md)
+  data/                 domain types, Appwrite repositories, TanStack Query hooks
+  components/           shared UI primitives
   lib/
     appwrite/           client, typed table helpers, realtime subscriptions
     vault/              passphrase -> key derivation, encrypt/decrypt, lock state

@@ -14,11 +14,14 @@ These are decided by the project owner. Follow them in every change.
 ```
 src/
   routes/       thin: path, head/meta, loader, and a component imported from a feature
-  features/     one folder per feature; owns its components, hooks and logic
+  features/     one folder per feature; owns its UI components and UI-only hooks
+  data/         domain types, repositories (Appwrite calls) and TanStack Query hooks
   components/   shared, feature-agnostic UI primitives only
-  lib/          app-wide constants, clients and services (grows into lib/appwrite, lib/vault, ...)
+  lib/          app-wide constants, clients and helpers (lib/appwrite, lib/vault, ...)
 ```
-- A feature may import from `components`, `lib` and other features' barrels. `components` and `lib` never import from `features`.
+- Dependencies point one way: `routes -> features -> data -> lib`. `components` is shared UI and imports nothing above `lib`.
+- `data` never imports from `features` or `components`; `lib` never imports from `data`, `features` or `components`.
+- Features may import another feature's barrel but never its internals; prefer sharing through `data` or `components`.
 - Keep modules small and single-purpose. Split before a file does two jobs.
 
 ## Comments

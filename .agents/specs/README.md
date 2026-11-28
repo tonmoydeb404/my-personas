@@ -17,5 +17,6 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [02](02-landing-auth-legal.md) | Landing, sign-in and legal pages | done (UI only) |
 | [03](03-project-structure.md) | Modular structure and conventions | done |
 | [04](04-appwrite-foundation.md) | Appwrite project, schema, Google auth | done |
+| [05](05-personas-chats-data.md) | Personas and chats on real data | done |
 
 Statuses: `planned` -> `in-progress` -> `done`.

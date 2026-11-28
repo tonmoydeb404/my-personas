@@ -19,7 +19,7 @@ Connect the app to the owner's Appwrite project: schema as code, Google sign-in,
 |---|---|---|
 | Schema as code in `appwrite.config.json`, pushed with `appwrite push tables --all` | Reproducible, reviewable, usable by the next contributor | Console clicking |
 | One database `main`, 8 tables (architecture section 5), all `rowSecurity: true` with table permission `create("users")` only | Privacy: no row is ever readable except by its owner | Table-wide read |
-| Every row carries `userId`; rows are created with `ownerPermissions(userId)` (`src/lib/appwrite/permissions.ts`) | Without row permissions even the creator cannot read the row back | Relying on table permissions |
+| Every row carries `userId`; rows are created with explicit `ownerPermissions(userId)` (`src/lib/appwrite/permissions.ts`) | Ownership should not depend on Appwrite's default creator access, and the intent is visible in code (spec 05 verified the default exists) | Relying on table permissions or the default |
 | JSON and long text stored as `longtext` strings; short strings as `varchar` with explicit sizes; enums for closed sets | Appwrite has no JSON column type in this CLI version | Many small columns |
 | OAuth **token** flow: `createOAuth2Token` -> `/auth/callback?userId&secret&state` -> `createSession` | The session-cookie flow sets a cookie on Appwrite's domain, which iOS Safari can block; the owner wants it working on iPhone | `createOAuth2Session` |
 | A random `state` is stored in `sessionStorage` and verified on return | Rejects forged callbacks | No state check |
