@@ -1,5 +1,6 @@
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { PersonaSidebar } from '#/features/personas'
+import { CurrentUserProvider, useRealtimeSync } from '#/data'
 import { getCurrentUser } from '#/lib/appwrite'
 
 export const Route = createFileRoute('/app')({
@@ -16,10 +17,13 @@ export const Route = createFileRoute('/app')({
 
 function AppShell() {
   const { user } = Route.useRouteContext()
+  useRealtimeSync()
   return (
-    <div className="flex h-dvh overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)]">
-      <PersonaSidebar userName={user.name} />
-      <Outlet />
-    </div>
+    <CurrentUserProvider user={user}>
+      <div className="flex h-dvh overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)]">
+        <PersonaSidebar userName={user.name} />
+        <Outlet />
+      </div>
+    </CurrentUserProvider>
   )
 }

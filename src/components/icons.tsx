@@ -172,3 +172,10 @@ export const SignOutIcon = (p: IconProps) => (
     <path d="M14 4.5H6.5a1.5 1.5 0 0 0-1.5 1.5v12a1.5 1.5 0 0 0 1.5 1.5H14M10 12h10M17 8.5l3.5 3.5-3.5 3.5" />
   </Base>
 )
+
+export const EditIcon = (p: IconProps) => (
+  <Base size={20} {...p}>
+    <path d="M4.5 19.5l1-4L16.8 4.2a1.8 1.8 0 0 1 2.5 0l.5.5a1.8 1.8 0 0 1 0 2.5L8.5 18.5z" />
+    <path d="M14.5 6.5l3 3" />
+  </Base>
+)

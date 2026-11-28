@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   Avatar,
   AttachIcon,
   ChevronLeftIcon,
   CloseIcon,
-  DoubleCheckIcon,
   InfoIcon,
   KeyIcon,
   MicIcon,
@@ -13,61 +12,64 @@ import {
   SendIcon,
   SmileIcon,
 } from '#/components'
-import type { Message, Persona, Session } from '#/lib'
+import { useAppendMessage, useMessages } from '#/data'
+import type { Chat, Message, Persona } from '#/data'
+import { formatDayLabel, formatMessageTime } from '#/lib'
+import { Bubble } from './message-bubble'
 
-const now = () =>
-  new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-// Placeholder until the AI SDK is wired in: replies arrive as a few short bubbles.
+// TEMPORARY(spec: AI send pipeline): replies are canned until the AI SDK is wired in.
+// They are still stored as real assistant messages, split into bubbles like the final design.
 const cannedReply = (persona: Persona) => [
   `Got it. ${persona.name} here.`,
-  'This is a mock reply, so connect a provider key and I’ll answer for real.',
+  'This is a placeholder reply. Connect a provider key and I’ll answer for real.',
 ]
 
+const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
+
 /**
- * One chat session: header, message thread and composer.
- *
- * NOTE: replies are currently canned (see `cannedReply`) and state is local.
- * Spec 05 replaces this with the real send pipeline (docs: send pipeline in
- * .agents/specs/00-architecture.md, section 8).
+ * One chat: header, message thread and composer. Messages come from Appwrite
+ * and update live; the user's text and the canned replies are both persisted.
  */
-export function Conversation({
-  persona,
-  session,
-}: {
-  persona: Persona
-  session: Session
-}) {
-  const [messages, setMessages] = useState<Array<Message>>(session.messages)
+export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }) {
+  const { data: messages = [], isPending, isError } = useMessages(chat.id)
+  const append = useAppendMessage(chat)
   const [typing, setTyping] = useState(false)
   const [draft, setDraft] = useState('')
+  const [sendError, setSendError] = useState(false)
   const [bannerOpen, setBannerOpen] = useState(true)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages, typing])
+  }, [messages.length, typing])
 
   const send = async () => {
     const text = draft.trim()
-    if (!text || typing) return
+    if (!text || typing || append.isPending) return
     setDraft('')
-    setMessages((prev) => [
-      ...prev,
-      { id: crypto.randomUUID(), role: 'user', text, time: now() },
-    ])
+    setSendError(false)
+    try {
+      await append.mutateAsync({ role: 'user', text })
+    } catch {
+      setDraft(text)
+      setSendError(true)
+      return
+    }
+
     await wait(500)
     setTyping(true)
-    for (const line of cannedReply(persona)) {
-      await wait(900 + line.length * 12)
-      setMessages((prev) => [
-        ...prev,
-        { id: crypto.randomUUID(), role: 'assistant', text: line, time: now() },
-      ])
+    try {
+      for (const line of cannedReply(persona)) {
+        await wait(900 + line.length * 12)
+        await append.mutateAsync({ role: 'assistant', text: line })
+      }
+    } catch {
+      setSendError(true)
+    } finally {
+      setTyping(false)
     }
-    setTyping(false)
   }
 
   const iconBtn =
@@ -84,11 +86,11 @@ export function Conversation({
         >
           <ChevronLeftIcon />
         </Link>
-        <Avatar name={persona.name} tint={persona.tint} size={41} />
+        <Avatar name={persona.name} seed={persona.id} size={41} />
         <div className="min-w-0">
           <div className="truncate text-lg font-medium tracking-[-0.008em]">{persona.name}</div>
           <div className="truncate text-[13px] text-ink-3">
-            {typing ? <span className="text-accent">typing…</span> : session.title}
+            {typing ? <span className="text-accent">typing…</span> : chat.title}
           </div>
         </div>
         <div className="ml-auto flex items-center gap-1.5">
@@ -99,7 +101,6 @@ export function Conversation({
             <MoreIcon />
           </button>
         </div>
-
       </header>
 
       {bannerOpen && (
@@ -109,7 +110,9 @@ export function Conversation({
           </span>
           <p className="min-w-0 truncate text-base text-ink-2">
             Add your own API key to chat for real.{' '}
-            <a href="#providers" className="font-semibold text-accent-ink hover:underline">Set up a provider</a>
+            <a href="#providers" className="font-semibold text-accent-ink hover:underline">
+              Set up a provider
+            </a>
           </p>
           <button
             aria-label="Dismiss"
@@ -123,21 +126,40 @@ export function Conversation({
 
       <div className="wallpaper thin-scroll min-h-0 flex-1 overflow-y-auto px-3 pt-6 pb-4 md:px-[58px]">
         <div className="flex min-h-full flex-col justify-end">
-          <span className="self-center rounded-full bg-surface px-[15px] py-[5px] text-[13.5px] text-ink-2 shadow-soft">
-            Today
-          </span>
-          <p className="mt-3 max-w-[505px] self-center rounded-md bg-surface px-[22px] py-[13px] text-center text-[15px] leading-[1.55] text-ink-3 shadow-soft">
+          <p className="mt-0 mb-3 max-w-[505px] self-center rounded-md bg-surface px-[22px] py-[13px] text-center text-[15px] leading-[1.55] text-ink-3 shadow-soft">
             Replies are generated by {persona.name}, an AI persona running on your own API key.
             Some may be inaccurate or unhelpful.
           </p>
 
-          {messages.map((msg, i) => (
-            <Bubble
-              key={msg.id}
-              msg={msg}
-              first={messages[i - 1]?.role !== msg.role}
-            />
-          ))}
+          {isPending && (
+            <p className="self-center rounded-full bg-surface px-[15px] py-[5px] text-[13.5px] text-ink-2 shadow-soft">
+              Loading messages…
+            </p>
+          )}
+          {isError && (
+            <p role="alert" className="self-center rounded-md bg-surface px-4 py-2 text-[14.5px] text-[#9c3f5c] shadow-soft">
+              Couldn’t load messages. Refresh to try again.
+            </p>
+          )}
+
+          {messages.map((msg, i) => {
+            const prev: Message | undefined = i > 0 ? messages[i - 1] : undefined
+            const newDay = !prev || !sameDay(prev.createdAt, msg.createdAt)
+            const startsRun = !prev || newDay || prev.role !== msg.role
+            return (
+              <Fragment key={msg.id}>
+                {newDay && (
+                  <span className="mt-3 self-center rounded-full bg-surface px-[15px] py-[5px] text-[13.5px] text-ink-2 shadow-soft">
+                    {formatDayLabel(msg.createdAt)}
+                  </span>
+                )}
+                <Bubble
+                  msg={{ role: msg.role, text: msg.text, time: formatMessageTime(msg.createdAt) }}
+                  first={startsRun}
+                />
+              </Fragment>
+            )
+          })}
 
           {typing && (
             <div className="animate-bubble-in mt-3 flex w-fit items-center gap-1 rounded-md rounded-tl-[3px] bg-surface px-3.5 py-3.5 shadow-soft">
@@ -155,12 +177,17 @@ export function Conversation({
       </div>
 
       <div className="wallpaper shrink-0 px-[19px] pt-2.5 pb-[11px]">
+        {sendError && (
+          <p role="alert" className="mt-0 mb-2 text-center text-[13.5px] text-[#9c3f5c]">
+            Couldn’t send that. Your message is back in the box. Try again.
+          </p>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault()
             void send()
           }}
-          className="flex h-[54px] items-center gap-4 rounded-[27px] bg-surface pr-[23px] pl-[18px] shadow-[var(--shadow-soft),inset_0_0_0_1px_rgba(18,32,31,0.035)]"
+          className="flex h-[54px] items-center gap-4 rounded-[27px] bg-surface pr-[23px] pl-[18px] shadow-[var(--shadow-soft),inset_0_0_0_1px_rgba(18,32,31,0.035)] focus-within:outline-2 focus-within:outline-accent"
         >
           <button type="button" aria-label="Emoji" className="text-ink-2 transition duration-250 ease-pop hover:scale-[1.06] hover:text-accent">
             <SmileIcon />
@@ -189,46 +216,5 @@ export function Conversation({
         </form>
       </div>
     </section>
-  )
-}
-
-/**
- * A single message bubble. `first` marks the first bubble of a run from the
- * same sender, which gets the pointed corner and extra top spacing.
- * Messages starting with a slash command (e.g. "/plan") highlight the command.
- */
-export function Bubble({ msg, first }: { msg: Message; first: boolean }) {
-  const out = msg.role === 'user'
-  const slash = out ? /^(\/\w+)(\s.*)?$/s.exec(msg.text) : null
-
-  return (
-    <div
-      className={`animate-bubble-in flex ${first ? 'mt-3' : 'mt-[3px]'} ${out ? 'justify-end' : 'justify-start'}`}
-    >
-      <div
-        className={`max-w-[85%] rounded-md px-3 py-2 shadow-soft md:max-w-[62%] ${
-          out ? 'bg-bubble-out' : 'bg-surface'
-        } ${first ? (out ? 'rounded-tr-[3px]' : 'rounded-tl-[3px]') : ''}`}
-      >
-        <span className="text-[16.5px] leading-[1.38] tracking-[-0.004em] whitespace-pre-wrap">
-          {slash ? (
-            <>
-              <span className="font-medium text-accent-ink">{slash[1]}</span>
-              {slash[2]}
-            </>
-          ) : (
-            msg.text
-          )}
-        </span>
-        <span className="ml-2 inline-flex items-center gap-[5px] align-[-1px] text-[12.5px] whitespace-nowrap text-ink-3">
-          {msg.time}
-          {out && (
-            <span className="text-read">
-              <DoubleCheckIcon />
-            </span>
-          )}
-        </span>
-      </div>
-    </div>
   )
 }

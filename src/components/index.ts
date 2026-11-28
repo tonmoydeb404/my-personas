@@ -5,3 +5,4 @@
 export * from './avatar'
 export * from './empty-pane'
 export * from './icons'
+export * from './status-pane'

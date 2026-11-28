@@ -1,21 +1,29 @@
-import { Outlet, createFileRoute, notFound } from '@tanstack/react-router'
+import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
+import { StatusPane } from '#/components'
 import { SessionList } from '#/features/chat'
-import { getPersona } from '#/lib'
+import { usePersona } from '#/data'
 
-export const Route = createFileRoute('/app/$personaId')({
-  loader: ({ params }) => {
-    const persona = getPersona(params.personaId)
-    if (!persona) throw notFound()
-    return { persona }
-  },
-  head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData?.persona.name ?? 'Chat'} · Personas` }],
-  }),
-  component: PersonaLayout,
-})
+export const Route = createFileRoute('/app/$personaId')({ component: PersonaLayout })
 
 function PersonaLayout() {
-  const { persona } = Route.useLoaderData()
+  const { personaId } = Route.useParams()
+  const { data: persona, isPending } = usePersona(personaId)
+
+  if (isPending) return <StatusPane title="Loading…" />
+  if (!persona) {
+    return (
+      <StatusPane
+        title="Persona not found"
+        body="It may have been removed, or the link is wrong."
+        action={
+          <Link to="/app" className="font-medium text-accent-ink underline underline-offset-4">
+            Back to your personas
+          </Link>
+        }
+      />
+    )
+  }
+
   return (
     <>
       <SessionList persona={persona} />

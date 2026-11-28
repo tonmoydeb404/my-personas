@@ -1,34 +1,45 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { useSignOut } from '#/features/auth'
 import {
   Avatar,
-  ArchiveIcon,
-  CheckIcon,
   ChevronDownIcon,
-  SignOutIcon,
   PlusSquareIcon,
   SearchIcon,
+  SignOutIcon,
 } from '#/components'
-import { lastMessage, personas } from '#/lib'
+import { useSignOut } from '#/features/auth'
+import { useChats, usePersonas } from '#/data'
+import { formatListTime } from '#/lib'
 
 type Filter = 'all' | 'unread' | 'pinned'
 
 /**
  * Mobile-only full-width persona list (first screen of the mobile flow:
  * personas -> sessions -> chat). Supports search and All/Unread/Pinned filters.
+ * Each row previews the persona's most recent chat.
  */
 export function PersonaList() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const signOut = useSignOut()
+  const { data: personas = [], isPending, isError } = usePersonas()
+  const { data: chats = [] } = useChats()
 
-  const unreadCount = personas.filter((p) => p.unread > 0).length
+  // `chats` is newest-first, so the first chat found per persona is its latest.
+  const latestByPersona = new Map<string, (typeof chats)[number]>()
+  const unreadByPersona = new Map<string, number>()
+  for (const chat of chats) {
+    if (!latestByPersona.has(chat.personaId)) latestByPersona.set(chat.personaId, chat)
+    unreadByPersona.set(chat.personaId, (unreadByPersona.get(chat.personaId) ?? 0) + chat.unread)
+  }
+
   const q = query.trim().toLowerCase()
+  const unreadPersonas = personas.filter((p) => (unreadByPersona.get(p.id) ?? 0) > 0).length
   const visible = personas
-    .filter((p) => (filter === 'unread' ? p.unread > 0 : filter === 'pinned' ? p.pinned : true))
+    .filter((p) =>
+      filter === 'unread' ? (unreadByPersona.get(p.id) ?? 0) > 0 : filter === 'pinned' ? p.pinned : true,
+    )
     .filter((p) => !q || p.name.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q))
-    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
 
   const chip = (id: Filter, label: string, count?: number) => (
     <button
@@ -45,6 +56,9 @@ export function PersonaList() {
     </button>
   )
 
+  const iconBtn =
+    'flex size-9 items-center justify-center rounded-full text-ink-2 transition duration-250 ease-pop hover:bg-hover hover:text-ink'
+
   return (
     <section
       aria-label="Conversations"
@@ -53,14 +67,10 @@ export function PersonaList() {
       <header className="flex h-[67px] shrink-0 items-center pr-[23px] pl-[21px]">
         <h1 className="m-0 text-[23px] font-bold tracking-[-0.018em] text-accent">Personas</h1>
         <div className="ml-auto flex items-center gap-[25px]">
-          <button aria-label="New persona" className="flex size-9 items-center justify-center rounded-full text-ink-2 transition duration-250 ease-pop hover:bg-hover hover:text-ink">
+          <Link to="/app/personas/new" aria-label="New persona" className={iconBtn}>
             <PlusSquareIcon />
-          </button>
-          <button
-            onClick={() => void signOut()}
-            aria-label="Sign out"
-            className="flex size-9 items-center justify-center rounded-full text-ink-2 transition duration-250 ease-pop hover:bg-hover hover:text-ink"
-          >
+          </Link>
+          <button onClick={() => void signOut()} aria-label="Sign out" className={iconBtn}>
             <SignOutIcon />
           </button>
         </div>
@@ -84,7 +94,7 @@ export function PersonaList() {
 
       <div className="mt-[15px] flex items-center gap-2 px-[21px]">
         {chip('all', 'All')}
-        {chip('unread', 'Unread', unreadCount)}
+        {chip('unread', 'Unread', unreadPersonas)}
         {chip('pinned', 'Pinned')}
         <button
           aria-label="More filters"
@@ -94,18 +104,10 @@ export function PersonaList() {
         </button>
       </div>
 
-      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pt-[13px]">
-        <div className="mx-2.5 flex h-[55px] items-center gap-4 rounded-md pr-2 pl-[15px] transition-colors duration-200 ease-pop hover:bg-hover">
-          <span className="flex w-[51px] shrink-0 items-center justify-center text-ink-2">
-            <ArchiveIcon />
-          </span>
-          <span className="text-base">Archived</span>
-          <span className="ml-auto text-[13px] text-ink-3">0</span>
-        </div>
-        <div className="mt-1.5 mr-2.5 mb-1.5 ml-[92px] h-px bg-line-soft" />
-
+      <div className="thin-scroll mt-[13px] min-h-0 flex-1 overflow-y-auto">
         {visible.map((p) => {
-          const last = lastMessage(p)
+          const latest = latestByPersona.get(p.id)
+          const unread = unreadByPersona.get(p.id) ?? 0
           return (
             <Link
               key={p.id}
@@ -113,31 +115,25 @@ export function PersonaList() {
               params={{ personaId: p.id }}
               className="mx-2.5 flex h-[77px] items-center gap-4 rounded-md pr-2 pl-[15px] transition-colors duration-200 ease-pop hover:bg-hover"
             >
-              <Avatar name={p.name} tint={p.tint} />
+              <Avatar name={p.name} seed={p.id} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2.5">
                   <span className="min-w-0 truncate text-[16.5px] font-medium tracking-[-0.005em]">
                     {p.name}
                   </span>
-                  <span className={`ml-auto shrink-0 text-[13px] ${p.unread ? 'text-accent' : 'text-ink-3'}`}>
-                    {p.sessions[0]?.updatedAt}
-                  </span>
+                  {latest && (
+                    <span className={`ml-auto shrink-0 text-[13px] ${unread ? 'text-accent' : 'text-ink-3'}`}>
+                      {formatListTime(latest.lastMessageAt)}
+                    </span>
+                  )}
                 </div>
                 <div className="mt-[5px] flex items-center gap-2.5">
                   <span className="min-w-0 flex-1 truncate text-[15px] text-ink-3">
-                    {last?.role === 'user' && (
-                      <>
-                        <span className="mr-1 inline-block align-[-2px]">
-                          <CheckIcon />
-                        </span>
-                        You:{' '}
-                      </>
-                    )}
-                    {last ? last.text.replace(/\n/g, ' ') : p.tagline}
+                    {latest?.lastMessagePreview || p.tagline || 'No messages yet'}
                   </span>
-                  {p.unread > 0 && (
+                  {unread > 0 && (
                     <span className="block h-[21px] min-w-[21px] shrink-0 rounded-[11px] bg-accent px-[5px] text-center text-xs leading-[21px] font-semibold text-[#f4fbfa]">
-                      {p.unread}
+                      {unread}
                     </span>
                   )}
                 </div>
@@ -146,18 +142,32 @@ export function PersonaList() {
           )
         })}
 
-        {visible.length === 0 && (
+        {isPending && <p className="px-8 py-10 text-center text-[15px] text-ink-3">Loading…</p>}
+        {isError && (
+          <p role="alert" className="px-8 py-10 text-center text-[15px] text-ink-3">
+            Couldn’t load your personas. Check your connection and refresh.
+          </p>
+        )}
+        {!isPending && !isError && personas.length === 0 && (
+          <p className="px-8 py-10 text-center text-[15px] text-ink-3">
+            No personas yet. Create your first one below.
+          </p>
+        )}
+        {personas.length > 0 && visible.length === 0 && (
           <p className="px-8 py-10 text-center text-[15px] text-ink-3">No personas match.</p>
         )}
       </div>
 
-      <footer className="flex h-[67px] shrink-0 items-center justify-center gap-[15px] border-t border-line bg-surface">
-        <span className="flex size-9 items-center justify-center rounded-md bg-accent text-[#f4fbfa] shadow-[0_4px_10px_-4px_rgba(15,125,118,0.55)]">
-          <PlusSquareIcon />
-        </span>
-        <button className="text-base text-accent-ink transition-opacity duration-250 ease-pop hover:opacity-75">
+      <footer className="flex h-[67px] shrink-0 items-center justify-center border-t border-line bg-surface">
+        <Link
+          to="/app/personas/new"
+          className="flex items-center gap-[15px] text-base text-accent-ink transition-opacity duration-250 ease-pop hover:opacity-75"
+        >
+          <span className="flex size-9 items-center justify-center rounded-md bg-accent text-[#f4fbfa] shadow-[0_4px_10px_-4px_rgba(15,125,118,0.55)]">
+            <PlusSquareIcon />
+          </span>
           Create a persona
-        </button>
+        </Link>
       </footer>
     </section>
   )
