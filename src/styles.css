@@ -136,6 +136,11 @@
 
   html {
     color-scheme: light;
+    /* Phones (spec 16): no pull-to-refresh or rubber-banding over the app shell, and no text
+       inflation after rotating. */
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     @apply font-sans;
   }
@@ -241,4 +246,16 @@
 
 .dark .thin-scroll::-webkit-scrollbar-thumb {
   background: rgba(230, 239, 238, 0.18);
+}
+
+/* Respect the OS "reduce motion" setting (spec 16): no shimmer, no animated transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

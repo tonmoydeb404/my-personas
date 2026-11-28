@@ -16,8 +16,8 @@ export function SiteHeader() {
       >
         Skip to main content
       </a>
-      <header className="mx-auto flex h-[72px] w-full max-w-[1200px] items-center px-5 md:px-8">
-        <Link to="/" className="flex items-center gap-2.5 rounded-md" translate="no">
+      <header className="mx-auto flex h-[calc(72px+env(safe-area-inset-top))] w-full pt-[env(safe-area-inset-top)] max-w-[1200px] items-center px-5 md:px-8">
+        <Link to="/" className="flex min-h-11 items-center gap-2.5 rounded-md" translate="no">
           <span className="flex size-9 items-center justify-center rounded-md bg-primary">
             <SparkMark size={24} />
           </span>
@@ -26,7 +26,7 @@ export function SiteHeader() {
           </span>
         </Link>
         <nav aria-label="Account" className="ml-auto flex items-center gap-2">
-          <Button asChild variant="ghost">
+          <Button asChild variant="ghost" className="max-sm:hidden">
             <Link to="/auth">Sign in</Link>
           </Button>
           <Button asChild>

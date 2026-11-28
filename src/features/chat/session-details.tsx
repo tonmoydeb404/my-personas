@@ -60,7 +60,7 @@ export function SessionDetails({
   return (
     <aside
       aria-label="Session details"
-      className="fixed inset-0 z-40 flex min-h-0 flex-col bg-background md:static md:z-auto md:w-[340px] md:shrink-0 md:border-l lg:w-[380px]"
+      className="fixed inset-0 z-40 flex min-h-0 flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:static md:p-0 md:z-auto md:w-[340px] md:shrink-0 md:border-l lg:w-[380px]"
     >
       <header className="flex h-[67px] shrink-0 items-center gap-3 border-b pr-3 pl-5">
         <h2 className="m-0 text-lg font-medium tracking-[-0.008em]">Session details</h2>

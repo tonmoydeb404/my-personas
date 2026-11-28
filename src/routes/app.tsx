@@ -35,7 +35,7 @@ function AppFrame() {
   useRealtimeSync()
   return (
     <TooltipProvider>
-      <div className="flex h-dvh overflow-hidden bg-background pb-[env(safe-area-inset-bottom)]">
+      <div className="flex h-dvh overflow-hidden bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
         <PersonaSidebar userName={profile?.displayName || user.name} />
         <Outlet />
         <OnboardingDialog />

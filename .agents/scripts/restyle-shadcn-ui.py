@@ -88,6 +88,16 @@ if 'default:\n          "h-11 gap-2 px-6' not in button:
     applied += 1
 edit("button.tsx", "[&_svg:not([class*='size-'])]:size-4\",\n  {", "[&_svg:not([class*='size-'])]:size-5\",\n  {")
 
+# Touch screens (spec 16): icon buttons grow to the 44px minimum under a coarse pointer.
+edit("button.tsx", 'icon: "size-9 [&_svg:not([class*=\'size-\'])]:size-[18px]"',
+     'icon: "size-9 pointer-coarse:size-11 [&_svg:not([class*=\'size-\'])]:size-[18px]"')
+edit("button.tsx", '"icon-sm": "size-8 [&_svg:not([class*=\'size-\'])]:size-[18px]"',
+     '"icon-sm": "size-8 pointer-coarse:size-10 [&_svg:not([class*=\'size-\'])]:size-[18px]"')
+edit("button.tsx", '"icon-lg": "size-10"', '"icon-lg": "size-10 pointer-coarse:size-11"')
+edit("button.tsx", '"icon-xs": "size-7 [&_svg:not([class*=\'size-\'])]:size-4"',
+     '"icon-xs": "size-7 pointer-coarse:size-9 [&_svg:not([class*=\'size-\'])]:size-4"')
+edit("input-group.tsx", '"icon-sm": "size-8 p-0 has-[>svg]:p-0"', '"icon-sm": "size-8 pointer-coarse:size-10 p-0 has-[>svg]:p-0"')
+
 # Inputs: 44px, 16px type, white fill.
 edit("input.tsx", "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base",
      "h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3.5 py-2 text-base")

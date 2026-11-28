@@ -57,7 +57,7 @@ export function ResponsiveDialog({
             <DrawerTitle>{title}</DrawerTitle>
             {description && <DrawerDescription>{description}</DrawerDescription>}
           </DrawerHeader>
-          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-8">{children}</div>
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-[max(2rem,env(safe-area-inset-bottom))]">{children}</div>
         </DrawerContent>
       </Drawer>
     )
