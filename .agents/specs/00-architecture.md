@@ -137,7 +137,7 @@ One per (user, persona): the measured and inferred communication profile (sectio
 | Threat | Result |
 |---|---|
 | Appwrite database leak or insider | Only ciphertext exposed. Safe if the passphrase is strong |
-| Weak passphrase | Offline brute force is possible. Minimum 12 characters is enforced |
+| Weak passphrase | Offline brute force is possible. No minimum length is enforced (owner decision), so a short passphrase is weak. PBKDF2 at 600,000 iterations only slows guessing |
 | XSS in our app | Can read unlocked keys. Mitigate: strict CSP, no `dangerouslySetInnerHTML`, sanitised markdown, minimal dependencies |
 | Stolen unlocked device | Keys usable. Mitigate: auto-lock, "forget this device" |
 | Provider-side logging | Out of our control; stated in the privacy policy |

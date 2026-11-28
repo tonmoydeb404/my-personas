@@ -1,6 +1,6 @@
 # 07 · Onboarding
 
-> Status: done · Depends on: 04, 05, 06 · Last updated: 2026-11-28
+> Status: done (dialog implementation superseded by spec 10) · Depends on: 04, 05, 06 · Last updated: 2026-11-28
 
 ## Goal
 Every signed-in user must finish a short onboarding before using the app: confirm their name, then create or unlock their key vault. It replaces "go find the vault in Settings". The vault passphrase is entered at the start of a session, so saved provider keys are ready when needed.
@@ -45,7 +45,7 @@ While the profile or vault is still loading, nothing is shown.
 ## How it was built
 - **`src/components/responsive-dialog.tsx`:** `ResponsiveDialog` (`title`, optional `onClose`). Native `<dialog>` opened in an effect with `showModal()`; `closedby="none"` and a `cancel` handler when required, plus a `close` handler that reopens it. Styles live in `src/styles.css` under `.app-dialog` (desktop card, drawer below 768px, `@starting-style` entry animation, reduced-motion aware).
 - **`src/components/form-controls.tsx`:** the shared input and button styles, `Field` and `ErrorText`, moved out of Settings.
-- **`src/features/vault/`:** `VaultSetupForm`, `VaultUnlockForm` (optional `onForgot`), `ForgotPassphrase`. Settings and onboarding both use them; `features/settings` keeps only `VaultUnlockedPanel`, `ConnectionsCard` and `SettingsCard`.
+- **`src/features/vault/`:** `VaultSetupForm`, `VaultUnlockForm` (optional `onForgot`), `ForgotPassphrase`. Settings and onboarding both use them; `features/settings` keeps the vault, connections and profile pages (spec 09).
 - **`src/features/onboarding/`:** `OnboardingDialog` (picks the step and records completion) and `NameStep`.
 - **`src/data/profile/`:** `Profile` gains `settings` and `onboardedAt`; `parseProfileSettings`, `updateProfile`, `useUpdateProfile`. Unit tests in `profile.test.ts`.
 - **`src/routes/app.tsx`:** `AppFrame` inside the providers renders the sidebar (with the confirmed display name), the outlet and `OnboardingDialog`.

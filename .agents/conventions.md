@@ -33,3 +33,10 @@ src/
 - `npx tsc --noEmit`, `pnpm lint`, `pnpm test` and `npx vite build` must pass before a feature is done.
 - Pure logic (crypto, parsing, formatting) gets unit tests next to it (`*.test.ts`, Vitest). UI is verified in a real browser.
 - Commit feature by feature with Conventional Commit messages. Do not add AI co-author or attribution lines to commits.
+
+## UI components (shadcn/ui, spec 10)
+- Use shadcn components for UI primitives; do not hand-build buttons, inputs, dialogs, cards, badges, empty states, loading placeholders or the chat thread. Add components with `npx shadcn@latest add <name>` and read the skill in `.agents/skills/shadcn` first.
+- The look is the **Cirrune design**, not the stock shadcn style. The components in `src/components/ui/` are deliberately restyled (larger type, pill buttons, 44px fields, 18px cards, tinted bubbles). Change a look by editing the component's variants, not by overriding at each call site. After any `shadcn add` of a new component, and after anything that overwrites `src/components/ui/` (`init`, `apply`, `--overwrite`), run `python3 .agents/scripts/restyle-shadcn-ui.py`; spec 10 also lists how to restore the theme.
+- The app's teal is `brand` (`bg-brand`, `text-brand-ink`); shadcn's `accent` is a hover surface. Prefer the semantic tokens (`bg-background`, `text-muted-foreground`, `bg-primary`) in new code.
+- Forms use `FieldGroup` + `Field`; pending buttons compose `Spinner` with `data-icon="inline-start"`; icons come from `lucide-react` (only the brand mark and the Google logo are custom).
+- `cn` is imported from the `cn` package. `src/components/ui/` is generated code: ESLint ignores it and its imports are relative.

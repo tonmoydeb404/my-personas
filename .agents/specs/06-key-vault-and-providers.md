@@ -30,7 +30,7 @@ Let the user save API keys for AI providers so that they sync across devices, wh
 |---|---|---|
 | **Passphrase only. Passkeys were considered and dropped** (owner decision, 2026-11-28) | Simpler to build, test and explain; works the same on every device and browser, with no origin-bound credentials | Passkeys with WebAuthn PRF (biometric unlock; uneven device support and a dev/production origin split) |
 | One random 256-bit **vault key (VK)** encrypts every API key; VK is stored *wrapped* by a key derived from the passphrase | Changing the passphrase later never re-encrypts the keys | Deriving the data key directly from the passphrase |
-| PBKDF2-SHA256, 600,000 iterations, random 16-byte salt, minimum 12 characters | Meets current OWASP guidance; built into WebCrypto, so no dependency | Argon2id (needs a WASM dependency; revisit later) |
+| PBKDF2-SHA256, 600,000 iterations, random 16-byte salt. **No minimum passphrase length** (owner decision, 2026-11-28); it only has to be non-empty | The iteration count meets current OWASP guidance; built into WebCrypto, so no dependency. The owner prefers no forced length. The trade-off: anyone who obtains the stored ciphertext can try guesses offline, so a short passphrase is easy to crack | A 12-character minimum (earlier version); Argon2id (needs a WASM dependency; revisit later) |
 | `VaultRecord.methods` stays an array of `{type: 'passphrase', ...}` | Existing data stays valid and another unlock method can be added later without a migration | A bare passphrase field |
 | AES-GCM with a fresh 12-byte IV per encryption; the user id is bound as additional authenticated data | Ciphertext cannot be moved to another user's rows | No AAD |
 | A wrong passphrase is detected by AES-GCM authentication when unwrapping | No separate "check" value to store or leak | A stored verifier |
@@ -53,20 +53,20 @@ type Sealed = { iv: string; ct: string }   // base64url
 
 **Check a connection** (`lib/providers`): OpenRouter `GET /key`, xAI `GET /models`, custom OpenAI-compatible `GET /models`; Azure is saved without a check. A network or CORS failure is reported as "unreachable" and offers "Save anyway"; a rejected key is not saved.
 
-**UI:** `/app/settings` (static route beside `$personaId`). Entry points: the Settings icon in the desktop rail, a settings link in the mobile persona list header, and the "Set up a provider" link in the chat banner.
+**UI:** the settings area under `/app/settings` (static route beside `$personaId`), split into pages by spec 09: `/app/settings/vault` and `/app/settings/connections`. Entry points: the Settings icon in the desktop rail and a settings link in the mobile persona list header.
 
 ## How it was built
 - **`src/lib/vault/`** (no React or Appwrite): `crypto.ts` (vault key, AES-GCM `seal`/`open`, PBKDF2, wrap/unwrap, `createVault`, `unlockWithPassphrase`, `encryptApiKey`/`decryptApiKey`), `device-store.ts` (IndexedDB "remember on this device"), `bytes.ts`, `types.ts`. Tests in `crypto.test.ts` (Vitest, `pnpm test`).
 - **`src/lib/providers/`:** `PROVIDERS` registry and `checkConnection`, which separates "key rejected" from "unreachable".
 - **`src/data/`:** `profile` (profile row and vault record), `connections` (rows in `provider_configs`, ciphertext only), `vault` (`VaultProvider` and `useVault`: the state machine and actions). `useRealtimeSync` also watches `profiles` and `provider_configs`, so a vault created or reset on another device shows up here.
-- **`src/features/settings/`:** `SettingsPage`, `VaultCard`, `VaultUnlockedPanel`, `ConnectionsCard`. The setup and unlock forms live in `src/features/vault/` (spec 07), which also puts them in a required onboarding modal.
-- **Route and navigation:** `/app/settings`; links from the desktop rail, the mobile persona list header, and the chat banner.
+- **`src/features/settings/`:** the vault and connections pages (`VaultPage`, `ConnectionsPage`) and `VaultUnlockedPanel`; see spec 09 for the page structure. The setup and unlock forms live in `src/features/vault/` (spec 07), which also puts them in a required onboarding modal.
+- **Route and navigation:** `/app/settings/*`; links from the desktop rail and the mobile persona list header.
 - The privacy page describes encrypted key storage (and that chats are stored readable).
 - A passkey (WebAuthn PRF) implementation was built, tested on desktop Chrome, and then removed by owner decision. It is in git history if it is ever wanted again.
 
 ## Acceptance
 Verified 2026-11-28:
-- **Unit tests (12):** round-trip; fresh IV every time; wrong key and tampered ciphertext rejected; wrong passphrase rejected; short passphrases rejected; several passphrase methods unlock one vault key; ciphertext bound to the user id; each new vault gets its own id.
+- **Unit tests (12):** round-trip; fresh IV every time; wrong key and tampered ciphertext rejected; wrong passphrase rejected; only an empty passphrase is rejected; several passphrase methods unlock one vault key; ciphertext bound to the user id; each new vault gets its own id.
 - **Real Chrome, owner's account:** short or mismatched passphrase refused; vault created; stored record holds only salt, iterations and a wrapped key (no passphrase); a saved connection is stored as `{iv, ct}` with no plaintext (checked with the admin CLI); lock, reload stays locked, wrong passphrase refused, right one unlocks; "keep unlocked on this device" reopens after reload; Reset vault deletes the vault and the connection.
 - **Provider checks from the browser:** OpenRouter `GET /key` answered 401 and xAI `GET /models` answered 400 for fake keys; the app read both responses (so browser access works) and refused to save.
 - `npx tsc --noEmit`, `pnpm lint`, `pnpm test` and `npx vite build` pass.

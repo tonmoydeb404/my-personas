@@ -20,5 +20,8 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [05](05-personas-chats-data.md) | Personas and chats on real data | done |
 | [06](06-key-vault-and-providers.md) | Key vault and provider connections | done |
 | [07](07-onboarding.md) | Required onboarding modal (name, vault) | done |
+| [08](08-streaming-chat.md) | Streaming chat with real model replies | done (live-provider check pending) |
+| [09](09-settings-pages.md) | Settings as multiple pages | done |
+| [10](10-shadcn-adoption.md) | Adopt shadcn/ui components, restyled to Cirrune | done |
 
 Statuses: `planned` -> `in-progress` -> `done`.
