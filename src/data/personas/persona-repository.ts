@@ -10,6 +10,7 @@ type PersonaRow = Models.Row & {
   tagline?: string | null
   systemPrompt: string
   chatModel?: string | null
+  memoryModel?: string | null
   pinned?: boolean | null
   archived?: boolean | null
   isolated?: boolean | null
@@ -24,18 +25,22 @@ function toPersona(row: PersonaRow): Persona {
     tagline: row.tagline ?? '',
     systemPrompt: row.systemPrompt,
     chatModel: parseModelRef(row.chatModel),
+    memoryModel: parseModelRef(row.memoryModel),
+    isolated: row.isolated ?? false,
     pinned: row.pinned ?? false,
     createdAt: row.$createdAt,
   }
 }
 
-/** The columns written for a persona edit. `chatModel` is stored as JSON text, or cleared with `null`. */
+/** The columns written for a persona edit. Model refs are stored as JSON text, or cleared with `null`. */
 function toColumns(input: PersonaInput) {
   return {
     name: input.name,
     tagline: input.tagline,
     systemPrompt: input.systemPrompt,
     chatModel: input.chatModel ? JSON.stringify(input.chatModel) : null,
+    memoryModel: input.memoryModel ? JSON.stringify(input.memoryModel) : null,
+    isolated: input.isolated,
   }
 }
 
@@ -61,7 +66,7 @@ export async function createPersona(userId: string, input: PersonaInput): Promis
     databaseId,
     tableId: TABLES.personas,
     rowId: ID.unique(),
-    data: { userId, ...toColumns(input), pinned: false, archived: false, isolated: false },
+    data: { userId, ...toColumns(input), pinned: false, archived: false },
     permissions: ownerPermissions(userId),
   })
   return toPersona(row)

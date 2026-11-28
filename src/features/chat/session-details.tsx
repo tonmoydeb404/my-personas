@@ -2,6 +2,7 @@ import { PencilIcon, XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button, PersonaAvatar, Separator } from '#/components'
 import { useEditPersona } from '#/features/personas'
+import { RememberPanel } from '#/features/memory'
 import { PROVIDERS } from '#/lib/providers'
 import { useChatSummary } from '#/data'
 import type { Chat, ChatModelResolution, Message, Persona } from '#/data'
@@ -121,6 +122,13 @@ export function SessionDetails({
             )}
           </Row>
         </dl>
+
+        <Separator className="my-5" />
+
+        <section aria-label="What I remember">
+          <h3 className="m-0 mb-3 text-[15px] font-medium">What I remember</h3>
+          <RememberPanel persona={persona} chat={chat} />
+        </section>
       </div>
     </aside>
   )

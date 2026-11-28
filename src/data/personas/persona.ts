@@ -29,6 +29,10 @@ export type Persona = {
   systemPrompt: string
   /** The model that answers for this persona, or `null` until the user picks one. */
   chatModel: ModelRef | null
+  /** The cheap model for background work (summaries, memory); `null` = same as `chatModel` (spec 14). */
+  memoryModel: ModelRef | null
+  /** True when the persona must never read the user's global memories (spec 14). */
+  isolated: boolean
   pinned: boolean
   createdAt: string
 }
@@ -39,6 +43,8 @@ export type PersonaInput = {
   tagline: string
   systemPrompt: string
   chatModel: ModelRef | null
+  memoryModel: ModelRef | null
+  isolated: boolean
 }
 
 export const PERSONA_LIMITS = { name: 128, tagline: 256 } as const

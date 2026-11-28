@@ -26,14 +26,21 @@ export type AssembledContext = {
 
 /**
  * Builds one request's context (architecture section 9, spec 11). Layers go stable first so
- * provider prompt caching can reuse the prefix: persona card, texting rules, rolling summary,
- * clock last. Recent turns fill what is left of the budget, oldest dropped first; the persona
- * card, rules and summary are never dropped. Layers that do not exist yet (user profile,
- * memories, voice samples) slot in between the rules and the summary (spec 12+).
+ * provider prompt caching can reuse the prefix: persona card, texting rules, retrieved memories
+ * (user tier first, then persona, then chat; spec 14), the rolling summary, and the clock last.
+ * Recent turns fill what is left of the budget, oldest dropped first; the persona card, rules,
+ * memories, summary are never dropped. Callers pass memory lines pre-ranked and capped, and
+ * pass nothing for the user tier when the persona `isolated`.
  */
 export function assembleContext(params: {
   personaCard: string
   history: ReadonlyArray<HistoryMessage>
+  /** Ranked memory lines about the user in general (spec 14). */
+  userMemories?: ReadonlyArray<string>
+  /** Ranked memory lines about this persona and the relationship (spec 14). */
+  personaMemories?: ReadonlyArray<string>
+  /** Ranked memory lines specific to this chat (spec 14). */
+  chatMemories?: ReadonlyArray<string>
   /** Text of the chat's rolling summary, when one exists. */
   summary?: string | null
   /** The selected model's context window, from the provider registry. */
@@ -41,9 +48,14 @@ export function assembleContext(params: {
   now?: Date
 }): AssembledContext {
   const summary = params.summary?.trim()
+  const memoryBlock = (title: string, lines: ReadonlyArray<string> | undefined) =>
+    lines && lines.length > 0 ? `${title}:\n${lines.join('\n')}` : ''
   const system = [
     params.personaCard.trim(),
     TEXTING_RULES,
+    memoryBlock('What you remember about the user', params.userMemories),
+    memoryBlock('What you remember about this person and your history together', params.personaMemories),
+    memoryBlock('What you remember about this conversation', params.chatMemories),
     summary ? `Earlier in this chat (summary):\n${summary}` : '',
     clockLine(params.now ?? new Date()),
   ]

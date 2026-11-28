@@ -34,20 +34,30 @@ import {
   Skeleton,
 } from '#/components'
 import {
+  MEMORY_LOCK_MINUTES,
+  applyMemoryOps,
+  listPersonaMemories,
+  planMemoryPass,
   planSummary,
   resolveChatModel,
+  setChatMemoryFields,
+  touchMemories,
   useApiKeyReader,
   useAppendMessage,
+  useChatMemories,
   useChatSummary,
   useConnections,
+  useCurrentUser,
   useMessages,
+  usePersonaMemories,
   useSaveSummary,
   useVault,
 } from '#/data'
-import type { Chat, Message as ChatMessage, Persona } from '#/data'
+import type { Chat, ChatModelResolution, Message as ChatMessage, Persona } from '#/data'
 import { formatDayLabel, formatMessageTime } from '#/lib'
 import { assembleContext, describeChatError, streamBubbles, summarizeChat, typingDelayMs } from '#/lib/chat'
 import type { ChatError } from '#/lib/chat'
+import { extractMemories, renderMemoryLines, retrieveMemories, MEMORY_TOP_K } from '#/lib/memory'
 import { contextWindowFor, createChatModel, PROVIDERS } from '#/lib/providers'
 import { ChatMenu } from './chat-menu'
 import { ReplyNotice } from './reply-notice'
@@ -81,46 +91,64 @@ const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Dat
  * The thread is the shadcn chat primitives (spec 10).
  */
 export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }) {
+  const user = useCurrentUser()
   const { data: messages = [], isPending, isError } = useMessages(chat.id)
   const { data: summaryRow } = useChatSummary(chat.id)
+  const { data: personaMemoriesData } = usePersonaMemories(persona.id)
+  const { data: chatMemoriesData } = useChatMemories(chat.id)
   const { data: connections = [], isPending: connectionsPending } = useConnections()
   const vault = useVault()
   const readApiKey = useApiKeyReader()
   const append = useAppendMessage(chat)
   const saveSummary = useSaveSummary(chat.id)
   const resolution = resolveChatModel(persona.chatModel, connections)
+  // Background work (summaries, memory extraction) runs on the cheap memory model (spec 14),
+  // falling back to the chat model when none is chosen.
+  const memoryResolution: ChatModelResolution = persona.memoryModel
+    ? resolveChatModel(persona.memoryModel, connections)
+    : resolution
   const [typing, setTyping] = useState(false)
   const [draft, setDraft] = useState('')
   const [sendFailed, setSendFailed] = useState(false)
   const [replyError, setReplyError] = useState<ChatError | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
+  const memoryRunningRef = useRef(false)
+  const memoryFailedAtRef = useRef<number | null>(null)
+  const catchUpRanRef = useRef(false)
 
   // Leaving the chat cancels any reply still being generated.
   useEffect(() => () => abortRef.current?.abort(), [])
 
   const canReply = resolution.status === 'ready' && vault.status === 'unlocked'
 
+  /** Decrypts the background-work key and builds its model, or throws (callers handle it). */
+  const buildMemoryModel = async () => {
+    if (memoryResolution.status !== 'ready') throw new Error('No usable background model.')
+    const { connection, modelId } = memoryResolution
+    const apiKey = await readApiKey(connection)
+    return createChatModel({
+      provider: connection.provider,
+      baseUrl: connection.baseUrl,
+      apiKey,
+      modelId,
+    })
+  }
+
   /**
-   * Folds the oldest messages into the rolling summary (spec 11). Best-effort: a failure is
-   * silent here and the next pass after the trigger retries, since the cursor never advanced.
+   * Folds the oldest messages into the rolling summary (spec 11), on the cheap model (spec 14).
+   * Best-effort: a failure is silent here and the next pass after the trigger retries, since
+   * the cursor never advanced.
    */
   const runSummaryPass = async (allMessages: Array<ChatMessage>) => {
-    if (resolution.status !== 'ready') return
+    if (memoryResolution.status !== 'ready') return
     const plan = planSummary({
       upToMessageId: summaryRow?.upToMessageId ?? null,
       messages: allMessages,
     })
     if (!plan) return
     try {
-      const { connection, modelId } = resolution
-      const apiKey = await readApiKey(connection)
-      const model = createChatModel({
-        provider: connection.provider,
-        baseUrl: connection.baseUrl,
-        apiKey,
-        modelId,
-      })
+      const model = await buildMemoryModel()
       const text = await summarizeChat({
         model,
         previousSummary: summaryRow?.text,
@@ -135,6 +163,46 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
       // Silent by design (spec 11): the cursor only moves after a successful save.
     }
   }
+
+  /**
+   * The memory pass (spec 14): extracts facts from messages since the cursor and applies the
+   * ops. Locks the chat row so a second device skips the same work; on failure it backs off
+   * for a few messages instead of retrying every turn (spec 11's live finding).
+   */
+  const runMemoryPass = async (allMessages: Array<ChatMessage>) => {
+    if (memoryRunningRef.current || memoryResolution.status !== 'ready') return
+    const plan = planMemoryPass({
+      cursor: chat.memoryCursor,
+      messages: allMessages,
+      failedAtCount: memoryFailedAtRef.current,
+      lockUntil: chat.memoryLockUntil,
+    })
+    if (!plan) return
+    memoryRunningRef.current = true
+    try {
+      await setChatMemoryFields(chat.id, {
+        memoryLockUntil: new Date(Date.now() + MEMORY_LOCK_MINUTES * 60_000).toISOString(),
+      })
+      const known = await listPersonaMemories(user.$id, persona.id)
+      const knownAll = [...known.user, ...known.persona]
+      const model = await buildMemoryModel()
+      const ops = await extractMemories({ model, existing: knownAll, messages: plan.chunk })
+      await applyMemoryOps({ userId: user.$id, personaId: persona.id, chatId: chat.id, ops, existing: knownAll })
+      await setChatMemoryFields(chat.id, { memoryCursor: plan.upToMessageId, memoryLockUntil: null })
+    } catch {
+      memoryFailedAtRef.current = allMessages.length
+      await setChatMemoryFields(chat.id, { memoryLockUntil: null }).catch(() => {})
+    } finally {
+      memoryRunningRef.current = false
+    }
+  }
+
+  // Catch-up on open: a pass may have been missed when a tab closed (architecture section 11).
+  useEffect(() => {
+    if (catchUpRanRef.current || isPending || messages.length === 0) return
+    catchUpRanRef.current = true
+    void runMemoryPass(messages).catch(() => {})
+  }, [isPending, messages])
 
   /** Asks the persona's model to answer `history` and shows the reply bubble by bubble. */
   const generateReply = async (history: Array<ChatMessage>) => {
@@ -155,8 +223,19 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
         apiKey,
         modelId,
       })
+      // Memory layers: rank what is stored against what the user just said (spec 14).
+      const query = [...history].reverse().find((m) => m.role === 'user')?.text ?? ''
+      const now = new Date()
+      const memories = personaMemoriesData ?? { user: [], persona: [] }
+      const userRanked = persona.isolated ? [] : retrieveMemories(memories.user, query, MEMORY_TOP_K.user, now)
+      const personaRanked = retrieveMemories(memories.persona, query, MEMORY_TOP_K.persona, now)
+      const chatRanked = retrieveMemories(chatMemoriesData ?? [], query, MEMORY_TOP_K.chat, now)
+      void touchMemories([...userRanked, ...personaRanked, ...chatRanked]).catch(() => {})
       const assembled = assembleContext({
         personaCard: persona.systemPrompt,
+        userMemories: renderMemoryLines(userRanked),
+        personaMemories: renderMemoryLines(personaRanked),
+        chatMemories: renderMemoryLines(chatRanked),
         summary: summaryRow?.text,
         history,
         contextWindow: contextWindowFor(connection.provider, modelId),
@@ -188,8 +267,12 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
       if (abortRef.current === controller) abortRef.current = null
       setTyping(false)
     }
-    // Only when the reply landed: the summary pass reads the thread as it now stands (spec 11).
-    if (appended.length > 0) await runSummaryPass([...history, ...appended]).catch(() => {})
+    // Only when the reply landed: the background passes read the thread as it now stands.
+    if (appended.length > 0) {
+      const thread = [...history, ...appended]
+      await runSummaryPass(thread).catch(() => {})
+      await runMemoryPass(thread).catch(() => {})
+    }
   }
 
   const send = async () => {

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { subscribeToTables, TABLES } from '#/lib/appwrite'
 import { chatKeys, messageKeys } from '../chats'
 import { connectionKeys } from '../connections'
+import { memoryKeys } from '../memories'
 import { personaKeys } from '../personas'
 import { profileKeys } from '../profile'
 
@@ -23,6 +24,7 @@ export function useRealtimeSync(): void {
         TABLES.personas,
         TABLES.chats,
         TABLES.messages,
+        TABLES.memories,
         TABLES.providerConfigs,
         TABLES.profiles,
       ],
@@ -37,6 +39,8 @@ export function useRealtimeSync(): void {
           void queryClient.invalidateQueries({ queryKey: messageKeys.all })
           void queryClient.invalidateQueries({ queryKey: chatKeys.all })
         }
+        if (touches(TABLES.memories))
+          void queryClient.invalidateQueries({ queryKey: memoryKeys.all })
         if (touches(TABLES.providerConfigs))
           void queryClient.invalidateQueries({ queryKey: connectionKeys.all })
         if (touches(TABLES.profiles))

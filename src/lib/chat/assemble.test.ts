@@ -26,26 +26,36 @@ describe('assembleContext', () => {
   const turn = (i: number) => ({ role: i % 2 === 0 ? ('user' as const) : ('assistant' as const), text: `m${i}` })
   const history = (n: number) => Array.from({ length: n }, (_, i) => turn(i))
 
-  it('layers the system prompt stable-first: card, rules, summary, clock', () => {
+  it('layers the system prompt stable-first: card, rules, memories, summary, clock', () => {
     const { system } = assembleContext({
       personaCard: '  You are Kai.  ',
       history: history(4),
+      userMemories: ['- (fact) Lives in Berlin'],
+      personaMemories: ['- (relationship) Trains with Kai weekly'],
+      chatMemories: ['- (event) Asked about morning runs'],
       summary: 'Met at the conference.',
       contextWindow: 8192,
       now: new Date('2026-11-28T20:15:00'),
     })
     expect(system.startsWith('You are Kai.')).toBe(true)
     expect(system).toContain(TEXTING_RULES)
+    expect(system).toContain('What you remember about the user:\n- (fact) Lives in Berlin')
+    expect(system).toContain('What you remember about this person and your history together:')
+    expect(system).toContain('What you remember about this conversation:')
     expect(system).toContain('Earlier in this chat (summary):\nMet at the conference.')
     expect(system).toMatch(/Current time: .*2026.*8:15\sPM\./)
     expect(system.indexOf('You are Kai.')).toBeLessThan(system.indexOf(TEXTING_RULES))
-    expect(system.indexOf(TEXTING_RULES)).toBeLessThan(system.indexOf('Earlier in this chat'))
+    expect(system.indexOf(TEXTING_RULES)).toBeLessThan(system.indexOf('What you remember about the user'))
+    expect(system.indexOf('What you remember about the user')).toBeLessThan(
+      system.indexOf('What you remember about this person'),
+    )
+    expect(system.indexOf('this conversation')).toBeLessThan(system.indexOf('Earlier in this chat'))
     expect(system.indexOf('Earlier in this chat')).toBeLessThan(system.indexOf('Current time'))
   })
 
-  it('omits the summary layer when there is none', () => {
+  it('omits the memory layers when none are passed', () => {
     const { system } = assembleContext({ personaCard: 'Kai.', history: [], contextWindow: 8192 })
-    expect(system).not.toContain('summary')
+    expect(system).not.toContain('What you remember')
   })
 
   it('drops the oldest turns first and reports how many', () => {

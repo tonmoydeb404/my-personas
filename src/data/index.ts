@@ -4,6 +4,7 @@
  */
 export * from './chats'
 export * from './connections'
+export * from './memories'
 export * from './personas'
 export * from './profile'
 export * from './session'

@@ -11,6 +11,8 @@ type ChatRow = Models.Row & {
   lastMessagePreview?: string | null
   lastMessageAt?: string | null
   unread?: number | null
+  memoryCursor?: string | null
+  memoryLockUntil?: string | null
 }
 
 const { databaseId } = appwriteConfig
@@ -23,6 +25,8 @@ export function toChat(row: ChatRow): Chat {
     lastMessagePreview: row.lastMessagePreview ?? '',
     lastMessageAt: row.lastMessageAt ?? row.$createdAt,
     unread: row.unread ?? 0,
+    memoryCursor: row.memoryCursor ?? null,
+    memoryLockUntil: row.memoryLockUntil ?? null,
   }
 }
 
@@ -77,6 +81,14 @@ export async function renameChat(id: string, title: string): Promise<void> {
   })
 }
 
+/** Writes the memory-pass coordination fields of a chat (spec 14). */
+export async function setChatMemoryFields(
+  id: string,
+  fields: { memoryCursor?: string; memoryLockUntil?: string | null },
+): Promise<void> {
+  await tablesDB.updateRow({ databaseId, tableId: TABLES.chats, rowId: id, data: fields })
+}
+
 /** Deletes every row of `tableId` that belongs to the chat, a page at a time (the SDK has no bulk delete). */
 async function deleteChatRows(tableId: string, chatId: string): Promise<void> {
   for (;;) {
@@ -90,13 +102,27 @@ async function deleteChatRows(tableId: string, chatId: string): Promise<void> {
   }
 }
 
+/** Deletes the chat-scope memories of a chat (they point at it through `scopeId`, not a chatId column). */
+async function deleteChatScopeMemories(chatId: string): Promise<void> {
+  for (;;) {
+    const page = await tablesDB.listRows({
+      databaseId,
+      tableId: TABLES.memories,
+      queries: [Query.equal('scope', 'chat'), Query.equal('scopeId', chatId), Query.select(['$id']), Query.limit(100)],
+    })
+    if (page.rows.length === 0) return
+    await Promise.all(page.rows.map((row) => tablesDB.deleteRow({ databaseId, tableId: TABLES.memories, rowId: row.$id })))
+  }
+}
+
 /**
- * Deletes a chat together with its messages and summary, so no orphan rows stay in the user's
- * database (spec 13). The chat row goes last: if a step fails the chat is still listed and the
- * delete can simply be tried again.
+ * Deletes a chat together with its messages, summary and chat-scope memories, so no orphan rows
+ * stay in the user's database (specs 13, 14). The chat row goes last: if a step fails the chat
+ * is still listed and the delete can simply be tried again.
  */
 export async function deleteChat(id: string): Promise<void> {
   await deleteChatRows(TABLES.messages, id)
   await deleteChatRows(TABLES.summaries, id)
+  await deleteChatScopeMemories(id)
   await tablesDB.deleteRow({ databaseId, tableId: TABLES.chats, rowId: id })
 }
