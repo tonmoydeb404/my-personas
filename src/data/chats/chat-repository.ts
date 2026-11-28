@@ -59,5 +59,44 @@ export async function touchChat(
   id: string,
   fields: { lastMessagePreview: string; lastMessageAt: string; title?: string },
 ): Promise<void> {
-  await tablesDB.updateRow({ databaseId, tableId: TABLES.chats, rowId: id, data: fields })
+  await tablesDB.updateRow({
+    databaseId,
+    tableId: TABLES.chats,
+    rowId: id,
+    data: fields,
+  })
+}
+
+/** Renames a chat. The caller trims and length-checks the title (`CHAT_TITLE_MAX`). */
+export async function renameChat(id: string, title: string): Promise<void> {
+  await tablesDB.updateRow({
+    databaseId,
+    tableId: TABLES.chats,
+    rowId: id,
+    data: { title },
+  })
+}
+
+/** Deletes every row of `tableId` that belongs to the chat, a page at a time (the SDK has no bulk delete). */
+async function deleteChatRows(tableId: string, chatId: string): Promise<void> {
+  for (;;) {
+    const page = await tablesDB.listRows({
+      databaseId,
+      tableId,
+      queries: [Query.equal('chatId', chatId), Query.select(['$id']), Query.limit(100)],
+    })
+    if (page.rows.length === 0) return
+    await Promise.all(page.rows.map((row) => tablesDB.deleteRow({ databaseId, tableId, rowId: row.$id })))
+  }
+}
+
+/**
+ * Deletes a chat together with its messages and summary, so no orphan rows stay in the user's
+ * database (spec 13). The chat row goes last: if a step fails the chat is still listed and the
+ * delete can simply be tried again.
+ */
+export async function deleteChat(id: string): Promise<void> {
+  await deleteChatRows(TABLES.messages, id)
+  await deleteChatRows(TABLES.summaries, id)
+  await tablesDB.deleteRow({ databaseId, tableId: TABLES.chats, rowId: id })
 }

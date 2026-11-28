@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 import {
   CheckCheckIcon,
   ChevronLeftIcon,
-  EllipsisVerticalIcon,
   InfoIcon,
   MicIcon,
   PaperclipIcon,
@@ -50,7 +49,9 @@ import { formatDayLabel, formatMessageTime } from '#/lib'
 import { assembleContext, describeChatError, streamBubbles, summarizeChat, typingDelayMs } from '#/lib/chat'
 import type { ChatError } from '#/lib/chat'
 import { contextWindowFor, createChatModel, PROVIDERS } from '#/lib/providers'
+import { ChatMenu } from './chat-menu'
 import { ReplyNotice } from './reply-notice'
+import { SessionDetails } from './session-details'
 import { SetupNotice } from './setup-notice'
 
 /** Waits `ms`, but rejects with an AbortError as soon as `signal` aborts (for example on leaving the chat). */
@@ -92,6 +93,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
   const [draft, setDraft] = useState('')
   const [sendFailed, setSendFailed] = useState(false)
   const [replyError, setReplyError] = useState<ChatError | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
   // Leaving the chat cancels any reply still being generated.
@@ -105,14 +107,30 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
    */
   const runSummaryPass = async (allMessages: Array<ChatMessage>) => {
     if (resolution.status !== 'ready') return
-    const plan = planSummary({ upToMessageId: summaryRow?.upToMessageId ?? null, messages: allMessages })
+    const plan = planSummary({
+      upToMessageId: summaryRow?.upToMessageId ?? null,
+      messages: allMessages,
+    })
     if (!plan) return
     try {
       const { connection, modelId } = resolution
       const apiKey = await readApiKey(connection)
-      const model = createChatModel({ provider: connection.provider, baseUrl: connection.baseUrl, apiKey, modelId })
-      const text = await summarizeChat({ model, previousSummary: summaryRow?.text, messages: plan.chunk })
-      await saveSummary.mutateAsync({ upToMessageId: plan.upToMessageId, text, previous: summaryRow ?? null })
+      const model = createChatModel({
+        provider: connection.provider,
+        baseUrl: connection.baseUrl,
+        apiKey,
+        modelId,
+      })
+      const text = await summarizeChat({
+        model,
+        previousSummary: summaryRow?.text,
+        messages: plan.chunk,
+      })
+      await saveSummary.mutateAsync({
+        upToMessageId: plan.upToMessageId,
+        text,
+        previous: summaryRow ?? null,
+      })
     } catch {
       // Silent by design (spec 11): the cursor only moves after a successful save.
     }
@@ -131,7 +149,12 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
     const appended: Array<ChatMessage> = []
     try {
       const apiKey = await readApiKey(connection)
-      const model = createChatModel({ provider: connection.provider, baseUrl: connection.baseUrl, apiKey, modelId })
+      const model = createChatModel({
+        provider: connection.provider,
+        baseUrl: connection.baseUrl,
+        apiKey,
+        modelId,
+      })
       const assembled = assembleContext({
         personaCard: persona.systemPrompt,
         summary: summaryRow?.text,
@@ -153,7 +176,11 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
         })
         appended.push(stored)
       }
-      if (appended.length === 0) setReplyError({ kind: 'unknown', message: `${providerName} sent an empty reply.` })
+      if (appended.length === 0)
+        setReplyError({
+          kind: 'unknown',
+          message: `${providerName} sent an empty reply.`,
+        })
     } catch (error) {
       const described = describeChatError(error, providerName)
       if (described.kind !== 'aborted') setReplyError(described)
@@ -182,185 +209,212 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
   }
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-      <header className="flex h-[67px] shrink-0 items-center gap-3 border-b bg-background pr-3 pl-2 md:pr-5 md:pl-5">
-        <Button asChild variant="ghost" size="icon" className="md:hidden">
-          <Link to="/app/$personaId" params={{ personaId: persona.id }} aria-label="Back to chats">
-            <ChevronLeftIcon />
-          </Link>
-        </Button>
-        <PersonaAvatar name={persona.name} seed={persona.id} size={41} />
-        <div className="min-w-0">
-          <div className="truncate text-lg font-medium tracking-[-0.008em]">{persona.name}</div>
-          <div className="truncate text-[13px] text-muted-foreground">
-            {typing ? <span className="text-brand">typing…</span> : chat.title}
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+        <header className="flex h-[67px] shrink-0 items-center gap-3 border-b bg-background pr-3 pl-2 md:pr-5 md:pl-5">
+          <Button asChild variant="ghost" size="icon" className="md:hidden">
+            <Link to="/app/$personaId" params={{ personaId: persona.id }} aria-label="Back to chats">
+              <ChevronLeftIcon />
+            </Link>
+          </Button>
+          <PersonaAvatar name={persona.name} seed={persona.id} size={41} />
+          <div className="min-w-0">
+            <div className="truncate text-lg font-medium tracking-[-0.008em]">{persona.name}</div>
+            <div className="truncate text-[13px] text-muted-foreground">
+              {typing ? <span className="text-brand">typing…</span> : chat.title}
+            </div>
           </div>
-        </div>
-        <div className="ml-auto flex items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label="Persona info">
-            <InfoIcon />
-          </Button>
-          <Button variant="ghost" size="icon" aria-label="More">
-            <EllipsisVerticalIcon />
-          </Button>
-        </div>
-      </header>
+          <div className="ml-auto flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Session details"
+              aria-pressed={detailsOpen}
+              onClick={() => setDetailsOpen((open) => !open)}
+              className={cn(detailsOpen && 'bg-accent')}
+            >
+              <InfoIcon />
+            </Button>
+            <ChatMenu chat={chat} persona={persona} onShowDetails={() => setDetailsOpen(true)} />
+          </div>
+        </header>
 
-      <div className="wallpaper min-h-0 flex-1">
-        <MessageScrollerProvider autoScroll defaultScrollPosition="end">
-          <MessageScroller>
-            <MessageScrollerViewport>
-              <MessageScrollerContent className="justify-end gap-1 px-3 pt-6 pb-4 md:px-14">
-                <MessageScrollerItem>
-                  <Marker className="justify-center">
-                    <MarkerContent className="max-w-[505px] rounded-md bg-background px-5 py-3 text-center text-[15px] leading-[1.55] shadow-soft">
-                      Replies are generated by {persona.name}, an AI persona running on your own API key.
-                      Some may be inaccurate or unhelpful.
-                    </MarkerContent>
-                  </Marker>
-                </MessageScrollerItem>
-
-                {isPending && (
+        <div className="wallpaper min-h-0 flex-1">
+          <MessageScrollerProvider autoScroll defaultScrollPosition="end">
+            <MessageScroller>
+              <MessageScrollerViewport>
+                <MessageScrollerContent className="justify-end gap-1 px-3 pt-6 pb-4 md:px-14">
                   <MessageScrollerItem>
-                    <div className="flex flex-col gap-2 pt-3" aria-label="Loading messages">
-                      <Skeleton className="h-10 w-2/5 self-end rounded-xl" />
-                      <Skeleton className="h-10 w-1/2 rounded-xl" />
-                    </div>
+                    <Marker className="justify-center">
+                      <MarkerContent className="max-w-[505px] rounded-md bg-background px-5 py-3 text-center text-[15px] leading-[1.55] shadow-soft">
+                        Replies are generated by {persona.name}, an AI persona running on your own API key. Some may be
+                        inaccurate or unhelpful.
+                      </MarkerContent>
+                    </Marker>
                   </MessageScrollerItem>
-                )}
-                {isError && (
-                  <MessageScrollerItem>
-                    <Alert variant="destructive" className="mx-auto mt-3 max-w-[505px]">
-                      <AlertDescription>Couldn’t load messages. Refresh to try again.</AlertDescription>
-                    </Alert>
-                  </MessageScrollerItem>
-                )}
 
-                {messages.map((msg, i) => {
-                  const prev: ChatMessage | undefined = i > 0 ? messages[i - 1] : undefined
-                  const newDay = !prev || !sameDay(prev.createdAt, msg.createdAt)
-                  const startsRun = !prev || newDay || prev.role !== msg.role
-                  const out = msg.role === 'user'
-                  const slash = out ? /^(\/\w+)(\s.*)?$/s.exec(msg.text) : null
-                  return (
-                    <Fragment key={msg.id}>
-                      {newDay && (
-                        <MessageScrollerItem className="mt-3">
-                          <Marker className="justify-center">
-                            <MarkerContent className="rounded-full bg-background px-3.5 py-1 shadow-soft">
-                              {formatDayLabel(msg.createdAt)}
-                            </MarkerContent>
-                          </Marker>
-                        </MessageScrollerItem>
-                      )}
-                      <MessageScrollerItem messageId={msg.id} scrollAnchor={out} className={cn(startsRun && 'mt-2')}>
-                        <Message align={out ? 'end' : 'start'}>
-                          <MessageContent>
-                            <Bubble variant={out ? 'tinted' : 'outline'} align={out ? 'end' : 'start'} className="max-w-[85%] md:max-w-[62%]">
-                              <BubbleContent
-                                className={cn('text-base shadow-soft', startsRun && (out ? 'rounded-tr-sm' : 'rounded-tl-sm'))}
+                  {isPending && (
+                    <MessageScrollerItem>
+                      <div className="flex flex-col gap-2 pt-3" aria-label="Loading messages">
+                        <Skeleton className="h-10 w-2/5 self-end rounded-xl" />
+                        <Skeleton className="h-10 w-1/2 rounded-xl" />
+                      </div>
+                    </MessageScrollerItem>
+                  )}
+                  {isError && (
+                    <MessageScrollerItem>
+                      <Alert variant="destructive" className="mx-auto mt-3 max-w-[505px]">
+                        <AlertDescription>Couldn’t load messages. Refresh to try again.</AlertDescription>
+                      </Alert>
+                    </MessageScrollerItem>
+                  )}
+
+                  {messages.map((msg, i) => {
+                    const prev: ChatMessage | undefined = i > 0 ? messages[i - 1] : undefined
+                    const newDay = !prev || !sameDay(prev.createdAt, msg.createdAt)
+                    const startsRun = !prev || newDay || prev.role !== msg.role
+                    const out = msg.role === 'user'
+                    const slash = out ? /^(\/\w+)(\s.*)?$/s.exec(msg.text) : null
+                    return (
+                      <Fragment key={msg.id}>
+                        {newDay && (
+                          <MessageScrollerItem className="mt-3">
+                            <Marker className="justify-center">
+                              <MarkerContent className="rounded-full bg-background px-3.5 py-1 shadow-soft">
+                                {formatDayLabel(msg.createdAt)}
+                              </MarkerContent>
+                            </Marker>
+                          </MessageScrollerItem>
+                        )}
+                        <MessageScrollerItem messageId={msg.id} scrollAnchor={out} className={cn(startsRun && 'mt-2')}>
+                          <Message align={out ? 'end' : 'start'}>
+                            <MessageContent>
+                              <Bubble
+                                variant={out ? 'tinted' : 'outline'}
+                                align={out ? 'end' : 'start'}
+                                className="max-w-[85%] md:max-w-[62%]"
                               >
-                                <span className="break-words whitespace-pre-wrap">
-                                  {slash ? (
-                                    <>
-                                      <span className="font-medium text-brand-ink">{slash[1]}</span>
-                                      {slash[2]}
-                                    </>
-                                  ) : (
-                                    msg.text
+                                <BubbleContent
+                                  className={cn(
+                                    'text-base shadow-soft',
+                                    startsRun && (out ? 'rounded-tr-sm' : 'rounded-tl-sm'),
                                   )}
-                                </span>
-                                <span className="ml-2 inline-flex items-center gap-1 align-[-2px] text-xs whitespace-nowrap text-muted-foreground">
-                                  {formatMessageTime(msg.createdAt)}
-                                  {out && <CheckCheckIcon className="size-4 text-read" aria-hidden="true" />}
-                                </span>
-                              </BubbleContent>
-                            </Bubble>
-                          </MessageContent>
-                        </Message>
-                      </MessageScrollerItem>
-                    </Fragment>
-                  )
-                })}
+                                >
+                                  <span className="break-words whitespace-pre-wrap">
+                                    {slash ? (
+                                      <>
+                                        <span className="font-medium text-brand-ink">{slash[1]}</span>
+                                        {slash[2]}
+                                      </>
+                                    ) : (
+                                      msg.text
+                                    )}
+                                  </span>
+                                  <span className="ml-2 inline-flex items-center gap-1 align-[-2px] text-xs whitespace-nowrap text-muted-foreground">
+                                    {formatMessageTime(msg.createdAt)}
+                                    {out && <CheckCheckIcon className="size-4 text-read" aria-hidden="true" />}
+                                  </span>
+                                </BubbleContent>
+                              </Bubble>
+                            </MessageContent>
+                          </Message>
+                        </MessageScrollerItem>
+                      </Fragment>
+                    )
+                  })}
 
-                {typing && (
-                  <MessageScrollerItem className="mt-2">
-                    <Message align="start">
-                      <MessageContent>
-                        <Bubble variant="outline" align="start">
-                          <BubbleContent className="rounded-tl-sm text-base shadow-soft">
-                            <span className="shimmer" role="status">
-                              typing…
-                            </span>
-                          </BubbleContent>
-                        </Bubble>
-                      </MessageContent>
-                    </Message>
-                  </MessageScrollerItem>
+                  {typing && (
+                    <MessageScrollerItem className="mt-2">
+                      <Message align="start">
+                        <MessageContent>
+                          <Bubble variant="outline" align="start">
+                            <BubbleContent className="rounded-tl-sm text-base shadow-soft">
+                              <span className="shimmer" role="status">
+                                typing…
+                              </span>
+                            </BubbleContent>
+                          </Bubble>
+                        </MessageContent>
+                      </Message>
+                    </MessageScrollerItem>
+                  )}
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <MessageScrollerButton />
+            </MessageScroller>
+          </MessageScrollerProvider>
+        </div>
+
+        <div className="wallpaper shrink-0 px-4 pt-2 pb-3">
+          {!connectionsPending && resolution.status !== 'ready' && (
+            <SetupNotice resolution={resolution} personaName={persona.name} />
+          )}
+          {resolution.status === 'ready' && vault.status !== 'unlocked' && (
+            <p role="status" className="mt-0 mb-2 text-center text-[13.5px] text-muted-foreground">
+              Unlock your key vault to chat.
+            </p>
+          )}
+          {replyError && <ReplyNotice error={replyError} onRetry={() => void generateReply(messages)} />}
+          {sendFailed && (
+            <Alert variant="destructive" className="mx-auto mb-2 max-w-[640px]">
+              <AlertDescription>Couldn’t send that. Your message is back in the box. Try again.</AlertDescription>
+            </Alert>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void send()
+            }}
+          >
+            <InputGroup className="h-[54px] rounded-full bg-background shadow-soft">
+              <InputGroupAddon>
+                <InputGroupButton variant="ghost" size="icon-sm" aria-label="Emoji" className="rounded-full">
+                  <SmileIcon />
+                </InputGroupButton>
+                <InputGroupButton variant="ghost" size="icon-sm" aria-label="Attach" className="rounded-full">
+                  <PaperclipIcon />
+                </InputGroupButton>
+              </InputGroupAddon>
+              <InputGroupInput
+                name="message"
+                autoComplete="off"
+                aria-label="Message"
+                value={draft}
+                disabled={!canReply}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={canReply || connectionsPending ? 'Write a message…' : 'Set up a model to start chatting…'}
+                className="text-[17px]"
+              />
+              <InputGroupAddon align="inline-end">
+                {draft.trim() ? (
+                  <InputGroupButton
+                    type="submit"
+                    variant="default"
+                    size="icon-sm"
+                    aria-label="Send"
+                    className="rounded-full"
+                  >
+                    <SendHorizontalIcon />
+                  </InputGroupButton>
+                ) : (
+                  <InputGroupButton variant="ghost" size="icon-sm" aria-label="Voice message" className="rounded-full">
+                    <MicIcon />
+                  </InputGroupButton>
                 )}
-              </MessageScrollerContent>
-            </MessageScrollerViewport>
-            <MessageScrollerButton />
-          </MessageScroller>
-        </MessageScrollerProvider>
-      </div>
-
-      <div className="wallpaper shrink-0 px-4 pt-2 pb-3">
-        {!connectionsPending && resolution.status !== 'ready' && (
-          <SetupNotice resolution={resolution} personaId={persona.id} personaName={persona.name} />
-        )}
-        {resolution.status === 'ready' && vault.status !== 'unlocked' && (
-          <p role="status" className="mt-0 mb-2 text-center text-[13.5px] text-muted-foreground">
-            Unlock your key vault to chat.
-          </p>
-        )}
-        {replyError && (
-          <ReplyNotice error={replyError} personaId={persona.id} onRetry={() => void generateReply(messages)} />
-        )}
-        {sendFailed && (
-          <Alert variant="destructive" className="mx-auto mb-2 max-w-[640px]">
-            <AlertDescription>Couldn’t send that. Your message is back in the box. Try again.</AlertDescription>
-          </Alert>
-        )}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            void send()
-          }}
-        >
-          <InputGroup className="h-[54px] rounded-full bg-background shadow-soft">
-            <InputGroupAddon>
-              <InputGroupButton variant="ghost" size="icon-sm" aria-label="Emoji" className="rounded-full">
-                <SmileIcon />
-              </InputGroupButton>
-              <InputGroupButton variant="ghost" size="icon-sm" aria-label="Attach" className="rounded-full">
-                <PaperclipIcon />
-              </InputGroupButton>
-            </InputGroupAddon>
-            <InputGroupInput
-              name="message"
-              autoComplete="off"
-              aria-label="Message"
-              value={draft}
-              disabled={!canReply}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={canReply || connectionsPending ? 'Write a message…' : 'Set up a model to start chatting…'}
-              className="text-[17px]"
-            />
-            <InputGroupAddon align="inline-end">
-              {draft.trim() ? (
-                <InputGroupButton type="submit" variant="default" size="icon-sm" aria-label="Send" className="rounded-full">
-                  <SendHorizontalIcon />
-                </InputGroupButton>
-              ) : (
-                <InputGroupButton variant="ghost" size="icon-sm" aria-label="Voice message" className="rounded-full">
-                  <MicIcon />
-                </InputGroupButton>
-              )}
-            </InputGroupAddon>
-          </InputGroup>
-        </form>
-      </div>
-    </section>
+              </InputGroupAddon>
+            </InputGroup>
+          </form>
+        </div>
+      </section>
+      {detailsOpen && (
+        <SessionDetails
+          persona={persona}
+          chat={chat}
+          messages={messages}
+          resolution={resolution}
+          onClose={() => setDetailsOpen(false)}
+        />
+      )}
+    </div>
   )
 }

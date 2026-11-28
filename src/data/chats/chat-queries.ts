@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReplyUsage } from '#/lib/chat'
 import { useCurrentUser } from '../session'
-import { createChat, listChats } from './chat-repository'
+import { createChat, deleteChat, listChats, renameChat } from './chat-repository'
 import { appendMessage, listMessages } from './message-repository'
 import type { Chat } from './chat'
 import type { Message, MessageRole } from './message'
@@ -36,6 +36,28 @@ export function useCreateChat() {
   return useMutation({
     mutationFn: (personaId: string) => createChat(user.$id, personaId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: chatKeys.all }),
+  })
+}
+
+/** Renames a chat; the list refreshes on success. */
+export function useRenameChat() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { chatId: string; title: string }) => renameChat(input.chatId, input.title),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chatKeys.all }),
+  })
+}
+
+/** Deletes a chat with its messages and summary, and drops them from the cache. */
+export function useDeleteChat() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (chatId: string) => deleteChat(chatId),
+    onSuccess: (_data, chatId) => {
+      queryClient.removeQueries({ queryKey: messageKeys.list(chatId) })
+      queryClient.removeQueries({ queryKey: ['summaries', chatId] })
+      return queryClient.invalidateQueries({ queryKey: chatKeys.all })
+    },
   })
 }
 
