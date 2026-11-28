@@ -1,6 +1,7 @@
 import { ID, Query } from 'appwrite'
 import type { Models } from 'appwrite'
 import { appwriteConfig, ownerPermissions, TABLES, tablesDB } from '#/lib/appwrite'
+import { parseModelRef } from './persona'
 import type { Persona, PersonaInput } from './persona'
 
 type PersonaRow = Models.Row & {
@@ -8,6 +9,7 @@ type PersonaRow = Models.Row & {
   name: string
   tagline?: string | null
   systemPrompt: string
+  chatModel?: string | null
   pinned?: boolean | null
   archived?: boolean | null
   isolated?: boolean | null
@@ -21,8 +23,19 @@ function toPersona(row: PersonaRow): Persona {
     name: row.name,
     tagline: row.tagline ?? '',
     systemPrompt: row.systemPrompt,
+    chatModel: parseModelRef(row.chatModel),
     pinned: row.pinned ?? false,
     createdAt: row.$createdAt,
+  }
+}
+
+/** The columns written for a persona edit. `chatModel` is stored as JSON text, or cleared with `null`. */
+function toColumns(input: PersonaInput) {
+  return {
+    name: input.name,
+    tagline: input.tagline,
+    systemPrompt: input.systemPrompt,
+    chatModel: input.chatModel ? JSON.stringify(input.chatModel) : null,
   }
 }
 
@@ -48,7 +61,7 @@ export async function createPersona(userId: string, input: PersonaInput): Promis
     databaseId,
     tableId: TABLES.personas,
     rowId: ID.unique(),
-    data: { userId, ...input, pinned: false, archived: false, isolated: false },
+    data: { userId, ...toColumns(input), pinned: false, archived: false, isolated: false },
     permissions: ownerPermissions(userId),
   })
   return toPersona(row)
@@ -59,7 +72,7 @@ export async function updatePersona(id: string, input: PersonaInput): Promise<Pe
     databaseId,
     tableId: TABLES.personas,
     rowId: id,
-    data: input,
+    data: toColumns(input),
   })
   return toPersona(row)
 }

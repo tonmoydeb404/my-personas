@@ -73,10 +73,14 @@ describe('passphrase vault', () => {
     expect(a.record.id).not.toBe(b.record.id)
   })
 
-  it('rejects short passphrases', async () => {
-    expect(validatePassphrase('short')).not.toBeNull()
+  it('only requires a non-empty passphrase', async () => {
+    expect(validatePassphrase('')).not.toBeNull()
+    expect(validatePassphrase('x')).toBeNull()
     expect(validatePassphrase(PASSPHRASE)).toBeNull()
-    await expect(createVault('short')).rejects.toThrow()
+    await expect(createVault('')).rejects.toThrow()
+    const { record, vaultKey } = await createVault('abc')
+    expect(await unlockWithPassphrase(record, 'abc')).not.toBeNull()
+    expect(vaultKey).toBeDefined()
   })
 
   it('unlocks with any of several passphrase methods that wrap the same vault key', async () => {

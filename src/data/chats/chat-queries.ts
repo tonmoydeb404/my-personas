@@ -46,7 +46,7 @@ export function useAppendMessage(chat: Chat | undefined) {
   const user = useCurrentUser()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: { role: MessageRole; text: string }) => {
+    mutationFn: (input: { role: MessageRole; text: string; model?: { connectionId: string; modelId: string } }) => {
       if (!chat) throw new Error('Chat not loaded.')
       return appendMessage({ userId: user.$id, chat, ...input })
     },

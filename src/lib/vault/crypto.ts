@@ -12,16 +12,15 @@ import type { PassphraseMethod, Sealed, VaultRecord } from './types'
 
 /** OWASP's current minimum for PBKDF2-HMAC-SHA256. */
 export const PBKDF2_ITERATIONS = 600_000
-export const MIN_PASSPHRASE_LENGTH = 12
 
 const IV_LENGTH = 12
 
-/** Returns a message if the passphrase is not acceptable, otherwise `null`. */
+/**
+ * Returns a message if the passphrase is not acceptable, otherwise `null`.
+ * There is deliberately no minimum length (owner decision, spec 06); it only has to be non-empty.
+ */
 export function validatePassphrase(passphrase: string): string | null {
-  if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
-    return `Use at least ${MIN_PASSPHRASE_LENGTH} characters. A few random words work well.`
-  }
-  return null
+  return passphrase.length === 0 ? 'Enter a passphrase.' : null
 }
 
 /** Creates a new random vault key. Extractable so it can be wrapped for each method. */

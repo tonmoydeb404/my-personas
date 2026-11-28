@@ -14,6 +14,7 @@ type MessageRow = Models.Row & {
   role: MessageRole
   parts: string
   status?: 'sending' | 'sent' | 'failed'
+  model?: string | null
 }
 
 const { databaseId } = appwriteConfig
@@ -53,8 +54,10 @@ export async function appendMessage(params: {
   chat: Chat
   role: MessageRole
   text: string
+  /** The model that wrote it (assistant messages only). Stored as JSON. */
+  model?: { connectionId: string; modelId: string }
 }): Promise<Message> {
-  const { userId, chat, role, text } = params
+  const { userId, chat, role, text, model } = params
   const row = await tablesDB.createRow<MessageRow>({
     databaseId,
     tableId: TABLES.messages,
@@ -66,6 +69,7 @@ export async function appendMessage(params: {
       role,
       parts: encodeParts(text),
       status: 'sent',
+      ...(model ? { model: JSON.stringify(model) } : {}),
     },
     permissions: ownerPermissions(userId),
   })
