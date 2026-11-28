@@ -25,6 +25,6 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [10](10-shadcn-adoption.md) | Adopt shadcn/ui components, restyled to Cirrune | done |
 | [11](11-context-management.md) | Context management (budget, window, summaries) | in-progress |
 | [12](12-groq-provider.md) | Groq provider (official `@ai-sdk/groq`) | done |
-| [13](13-chat-thread-actions-and-theming.md) | Chat thread actions and dark theme | in-progress |
+| [13](13-chat-thread-actions-and-theming.md) | Chat thread actions and dark theme | done |
 
 Statuses: `planned` -> `in-progress` -> `done`.
