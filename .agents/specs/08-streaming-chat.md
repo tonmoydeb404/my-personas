@@ -27,6 +27,7 @@ Replace the canned replies with real answers from the user's own provider key, d
 | History is the latest 30 messages, oldest first, as plain role/text | Simple, provider-agnostic (architecture section 9); token budgets come later | Sending the whole chat |
 | The user's message is stored **before** the model call, and a failed reply keeps it with a Retry button | The user never loses what they typed; retry reuses the stored history | Rolling back the message |
 | A persona with no usable model blocks sending and points to the fix | Guessing a default model would silently spend the user's money | Auto-picking a model |
+| Model picker: a Select fed by the provider's model list (addendum, 2026-11-29) | The owner wants to pick a model, not type one. The saved id is unioned into the list so a renamed or removed model still shows truthfully; "No model" stays selectable | Free text only (Azure deployment names and unlisted ids must stay typable, so manual entry hides behind a "Custom model…" item that swaps the Select for the old Input) |
 | Pure logic lives in `src/lib/chat` and is unit-tested; the UI only orchestrates | Testable without a network or a browser | Logic inside components |
 
 ## Design
@@ -50,7 +51,7 @@ on error: map to a friendly message, keep the thread, offer Retry
   - `appendMessage` can record the writing `model` on assistant messages.
   - `resolveChatModel` (pure, tested) decides whether a persona can reply.
   - `useApiKeyReader` and `useConnectionModels` decrypt a key with the vault key and fetch model suggestions.
-- **UI:** `PersonaForm` gets a Model section (connection select plus model name with provider suggestions). `Conversation` runs the pipeline. New `SetupNotice` (no key, no model, removed connection) and `ReplyNotice` (failure message, Retry, and a link to the fix). The old "Add your own API key" banner and the canned replies are gone.
+- **UI:** `PersonaForm` gets a Model section (connection select plus model picker). The picker (addendum, 2026-11-29) is a shadcn Select populated by `useConnectionModels` (`listModels` against the provider API, 5-minute cache); "Custom model…" falls back to the free-text Input with a datalist, which is also the only mode for Azure and empty lists. `Conversation` runs the pipeline. New `SetupNotice` (no key, no model, removed connection) and `ReplyNotice` (failure message, Retry, and a link to the fix). The old "Add your own API key" banner and the canned replies are gone.
 - **Connections:** custom endpoints may use `http://localhost` (for local models).
 - Errors name the connection the way the user labelled it in Settings.
 - A reply is cancelled when the user leaves the chat.

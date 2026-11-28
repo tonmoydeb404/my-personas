@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronLeftIcon } from 'lucide-react'
@@ -18,6 +18,7 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
   Spinner,
@@ -34,6 +35,10 @@ import {
 import type { Persona } from '#/data'
 import { PROVIDERS } from '#/lib/providers'
 
+/** Select values must be non-empty strings; these stand for "no model" and "type my own". */
+const NO_MODEL = '__none__'
+const CUSTOM_MODEL = '__custom__'
+
 /**
  * Create or edit a persona. Pass `persona` to edit; omit it to create.
  * The "persona card" is the system prompt sent with every message (architecture section 9).
@@ -49,11 +54,21 @@ export function PersonaForm({ persona }: { persona?: Persona }) {
   const { data: connections = [] } = useConnections()
   const [connectionId, setConnectionId] = useState(persona?.chatModel?.connectionId ?? '')
   const [modelId, setModelId] = useState(persona?.chatModel?.modelId ?? '')
+  // Manual mode swaps the API-backed model selector for free text (Azure deployments, odd endpoints).
+  const [manualModel, setManualModel] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const modelListId = useId()
   // Fall back to the first connection when none is chosen yet (or the chosen one was deleted).
   const activeConnection = connections.find((c) => c.id === connectionId) ?? connections.at(0)
-  const { data: suggestions = [] } = useConnectionModels(activeConnection)
+  const modelsQuery = useConnectionModels(activeConnection)
+  const suggestions = modelsQuery.data ?? []
+  const modelsLoading = modelsQuery.fetchStatus === 'fetching'
+  // The saved model stays selectable even when the provider no longer lists it.
+  const modelOptions = useMemo(
+    () => Array.from(new Set([...suggestions, modelId].filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+    [suggestions, modelId],
+  )
+  const providerName = activeConnection ? PROVIDERS[activeConnection.provider].name : 'your provider'
   const saving = create.isPending || update.isPending
 
   const handleSubmit = async (event: FormEvent) => {
@@ -166,26 +181,60 @@ export function PersonaForm({ persona }: { persona?: Persona }) {
                 </Field>
                 <Field>
                   <FieldLabel htmlFor={`${id}-model`}>Model name</FieldLabel>
-                  <Input
-                    id={`${id}-model`}
-                    value={modelId}
-                    onChange={(e) => setModelId(e.target.value)}
-                    name="model"
-                    list={modelListId}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="For example openai/gpt-4o-mini…"
-                  />
-                  <datalist id={modelListId}>
-                    {suggestions.slice(0, 500).map((m) => (
-                      <option key={m} value={m} />
-                    ))}
-                  </datalist>
-                  <FieldDescription>
-                    {suggestions.length > 0
-                      ? `${suggestions.length} models available. Start typing to search.`
-                      : 'Type the exact model name from your provider. For Azure, use your deployment name.'}
-                  </FieldDescription>
+                  {suggestions.length > 0 && !manualModel ? (
+                    <>
+                      <Select
+                        value={modelId || (modelsLoading ? '' : NO_MODEL)}
+                        onValueChange={(value) => {
+                          if (value === CUSTOM_MODEL) return setManualModel(true)
+                          setModelId(value === NO_MODEL ? '' : value)
+                        }}
+                      >
+                        <SelectTrigger id={`${id}-model`} className="w-full">
+                          <SelectValue placeholder="Loading models…" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-72">
+                          <SelectGroup>
+                            <SelectItem value={NO_MODEL}>No model</SelectItem>
+                            {modelOptions.map((m) => (
+                              <SelectItem key={m} value={m}>
+                                {m}
+                              </SelectItem>
+                            ))}
+                            <SelectSeparator />
+                            <SelectItem value={CUSTOM_MODEL}>Custom model…</SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                      <FieldDescription>{`${modelOptions.length} models from ${providerName}.`}</FieldDescription>
+                    </>
+                  ) : (
+                    <>
+                      <Input
+                        id={`${id}-model`}
+                        value={modelId}
+                        onChange={(e) => setModelId(e.target.value)}
+                        name="model"
+                        list={modelListId}
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder="For example openai/gpt-4o-mini…"
+                      />
+                      <datalist id={modelListId}>
+                        {suggestions.slice(0, 500).map((m) => (
+                          <option key={m} value={m} />
+                        ))}
+                      </datalist>
+                      <FieldDescription>
+                        Type the exact model name from your provider. For Azure, use your deployment name.
+                      </FieldDescription>
+                      {suggestions.length > 0 && (
+                        <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setManualModel(false)}>
+                          Choose from the list
+                        </Button>
+                      )}
+                    </>
+                  )}
                 </Field>
               </FieldGroup>
             )}
