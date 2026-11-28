@@ -25,7 +25,6 @@ import { Route as AppSettingsIndexRouteImport } from './routes/app.settings.inde
 import { Route as AppSettingsConnectionsRouteImport } from './routes/app.settings.connections'
 import { Route as AppSettingsProfileRouteImport } from './routes/app.settings.profile'
 import { Route as AppSettingsVaultRouteImport } from './routes/app.settings.vault'
-import { Route as AppPersonasPersonaIdEditRouteImport } from './routes/app.personas.$personaId.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -107,12 +106,6 @@ const AppSettingsVaultRoute = AppSettingsVaultRouteImport.update({
   path: '/vault',
   getParentRoute: () => AppSettingsRoute,
 } as any)
-const AppPersonasPersonaIdEditRoute =
-  AppPersonasPersonaIdEditRouteImport.update({
-    id: '/personas/$personaId/edit',
-    path: '/personas/$personaId/edit',
-    getParentRoute: () => AppRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -131,7 +124,6 @@ export interface FileRoutesByFullPath {
   '/app/settings/vault': typeof AppSettingsVaultRoute
   '/app/$personaId/': typeof AppPersonaIdIndexRoute
   '/app/settings/': typeof AppSettingsIndexRoute
-  '/app/personas/$personaId/edit': typeof AppPersonasPersonaIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -147,7 +139,6 @@ export interface FileRoutesByTo {
   '/app/settings/vault': typeof AppSettingsVaultRoute
   '/app/$personaId': typeof AppPersonaIdIndexRoute
   '/app/settings': typeof AppSettingsIndexRoute
-  '/app/personas/$personaId/edit': typeof AppPersonasPersonaIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -167,7 +158,6 @@ export interface FileRoutesById {
   '/app/settings/vault': typeof AppSettingsVaultRoute
   '/app/$personaId/': typeof AppPersonaIdIndexRoute
   '/app/settings/': typeof AppSettingsIndexRoute
-  '/app/personas/$personaId/edit': typeof AppPersonasPersonaIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -188,7 +178,6 @@ export interface FileRouteTypes {
     | '/app/settings/vault'
     | '/app/$personaId/'
     | '/app/settings/'
-    | '/app/personas/$personaId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -204,7 +193,6 @@ export interface FileRouteTypes {
     | '/app/settings/vault'
     | '/app/$personaId'
     | '/app/settings'
-    | '/app/personas/$personaId/edit'
   id:
     | '__root__'
     | '/'
@@ -223,7 +211,6 @@ export interface FileRouteTypes {
     | '/app/settings/vault'
     | '/app/$personaId/'
     | '/app/settings/'
-    | '/app/personas/$personaId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -349,13 +336,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsVaultRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/app/personas/$personaId/edit': {
-      id: '/app/personas/$personaId/edit'
-      path: '/personas/$personaId/edit'
-      fullPath: '/app/personas/$personaId/edit'
-      preLoaderRoute: typeof AppPersonasPersonaIdEditRouteImport
-      parentRoute: typeof AppRoute
-    }
   }
 }
 
@@ -396,7 +376,6 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppPersonasNewRoute: typeof AppPersonasNewRoute
-  AppPersonasPersonaIdEditRoute: typeof AppPersonasPersonaIdEditRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -404,7 +383,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppPersonasNewRoute: AppPersonasNewRoute,
-  AppPersonasPersonaIdEditRoute: AppPersonasPersonaIdEditRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

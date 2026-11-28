@@ -1,6 +1,7 @@
 import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
 import { StatusPane } from '#/components'
 import { SessionList } from '#/features/chat'
+import { EditPersonaProvider } from '#/features/personas'
 import { usePersona } from '#/data'
 
 export const Route = createFileRoute('/app/$personaId')({ component: PersonaLayout })
@@ -25,9 +26,9 @@ function PersonaLayout() {
   }
 
   return (
-    <>
+    <EditPersonaProvider persona={persona}>
       <SessionList persona={persona} />
       <Outlet />
-    </>
+    </EditPersonaProvider>
   )
 }

@@ -18,6 +18,7 @@ import {
   Skeleton,
   Spinner,
 } from '#/components'
+import { useEditPersona } from '#/features/personas'
 import { useChats, useCreateChat } from '#/data'
 import type { Persona } from '#/data'
 import { formatListTime } from '#/lib'
@@ -34,6 +35,7 @@ export function SessionList({ persona }: { persona: Persona }) {
   const navigate = useNavigate()
   const { data: allChats = [], isPending, isError } = useChats()
   const createChat = useCreateChat()
+  const editPersona = useEditPersona()
 
   const q = query.trim().toLowerCase()
   const chats = allChats
@@ -82,10 +84,8 @@ export function SessionList({ persona }: { persona: Persona }) {
           >
             {createChat.isPending ? <Spinner /> : <SquarePlusIcon />}
           </Button>
-          <Button asChild variant="ghost" size="icon">
-            <Link to="/app/personas/$personaId/edit" params={{ personaId: persona.id }} aria-label="Edit persona">
-              <PencilIcon />
-            </Link>
+          <Button variant="ghost" size="icon" aria-label="Edit persona" onClick={editPersona}>
+            <PencilIcon />
           </Button>
         </div>
       </header>
@@ -127,11 +127,15 @@ export function SessionList({ persona }: { persona: Persona }) {
                   <ItemContent className="min-w-0">
                     <ItemTitle className="w-full min-w-0 justify-between gap-2">
                       <span className="truncate">{chat.title}</span>
-                      <span className={cn('shrink-0 text-xs font-normal', active ? 'text-brand' : 'text-muted-foreground')}>
+                      <span
+                        className={cn('shrink-0 text-xs font-normal', active ? 'text-brand' : 'text-muted-foreground')}
+                      >
                         {formatListTime(chat.lastMessageAt)}
                       </span>
                     </ItemTitle>
-                    <ItemDescription className="truncate">{chat.lastMessagePreview || 'No messages yet'}</ItemDescription>
+                    <ItemDescription className="truncate">
+                      {chat.lastMessagePreview || 'No messages yet'}
+                    </ItemDescription>
                   </ItemContent>
                 </Link>
               </Item>
