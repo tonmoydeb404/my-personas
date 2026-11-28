@@ -4,11 +4,10 @@ import { APP_NAME } from '#/lib'
 
 /**
  * Header shared by the landing, auth and legal pages (not the app shell).
- * Includes a skip link so keyboard users can jump past the header.
- *
- * @param showAuthLinks - hide "Sign in" / "Open app" on the auth page itself.
+ * Includes a skip link so keyboard users can jump past the header. The sign-in pages have no header
+ * at all, just a centered card.
  */
-export function SiteHeader({ showAuthLinks = true }: { showAuthLinks?: boolean }) {
+export function SiteHeader() {
   return (
     <>
       <a
@@ -26,16 +25,14 @@ export function SiteHeader({ showAuthLinks = true }: { showAuthLinks?: boolean }
             {APP_NAME}
           </span>
         </Link>
-        {showAuthLinks && (
-          <nav aria-label="Account" className="ml-auto flex items-center gap-2">
-            <Button asChild variant="ghost">
-              <Link to="/auth">Sign in</Link>
-            </Button>
-            <Button asChild>
-              <Link to="/app">Open app</Link>
-            </Button>
-          </nav>
-        )}
+        <nav aria-label="Account" className="ml-auto flex items-center gap-2">
+          <Button asChild variant="ghost">
+            <Link to="/auth">Sign in</Link>
+          </Button>
+          <Button asChild>
+            <Link to="/app">Open app</Link>
+          </Button>
+        </nav>
       </header>
     </>
   )

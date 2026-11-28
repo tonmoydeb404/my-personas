@@ -25,7 +25,8 @@ The chat header's info and three-dot buttons did nothing, persona editing was a 
 - **Details panel:** `features/chat/session-details.tsx`, toggled by the info icon in `conversation.tsx`.
 - **Thread menu:** `features/chat/chat-menu.tsx` (details, edit persona, rename, delete, theme). Data: `renameChat`/`deleteChat` in `data/chats/chat-repository.ts`, hooks in `chat-queries.ts`.
 - **Edit modal:** `features/personas/edit-persona-dialog.tsx` (`EditPersonaProvider` in `routes/app.$personaId.tsx`, `useEditPersona()`); `PersonaFields` is the shared form. The edit route was removed.
-- Delete confirmation uses `ResponsiveDialog`, not shadcn `alert-dialog`: `shadcn add` wanted to overwrite the restyled `button.tsx`.
+- **Confirmations:** shadcn `alert-dialog` was added (answering "no" to the `button.tsx` overwrite prompt, then running the restyle script). It confirms deleting a chat and signing out (`features/auth/sign-out-confirm.tsx`, used by the rail and the mobile list).
+- **Auth pages:** the sign-in and callback pages have no site header, only the centered card; `SiteHeader` lost its `showAuthLinks` prop.
 
 ## Acceptance
 - Info icon toggles the details panel; it shows persona, model, message count, dates, token usage.

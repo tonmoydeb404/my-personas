@@ -9,7 +9,6 @@ import {
   EmptyTitle,
   Spinner,
 } from '#/components'
-import { SiteHeader } from '#/features/site'
 import { completeSignIn } from '#/lib/appwrite'
 
 /**
@@ -46,8 +45,7 @@ export function AuthCallbackPage({
 
   return (
     <div className="wallpaper flex min-h-dvh flex-col">
-      <SiteHeader showAuthLinks={false} />
-      <main id="main" className="flex flex-1 items-center justify-center px-5 pb-24">
+      <main id="main" className="flex flex-1 items-center justify-center px-5 py-10">
         <Empty role="status">
           <EmptyHeader>
             {!error && <Spinner className="size-6" />}

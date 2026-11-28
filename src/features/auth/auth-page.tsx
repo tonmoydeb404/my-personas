@@ -14,7 +14,6 @@ import {
   SparkMark,
   Spinner,
 } from '#/components'
-import { SiteHeader } from '#/features/site'
 import { APP_NAME } from '#/lib'
 import { signInWithGoogle } from '#/lib/appwrite'
 
@@ -33,10 +32,9 @@ export function AuthPage({ failed = false }: { failed?: boolean }) {
 
   return (
     <div className="wallpaper flex min-h-dvh flex-col">
-      <SiteHeader showAuthLinks={false} />
-      <main id="main" className="flex flex-1 items-center justify-center px-5 pt-4 pb-24">
+      <main id="main" className="flex flex-1 items-center justify-center px-5 py-10">
         <Card className="w-full max-w-sm text-center">
-          <CardHeader className="items-center gap-3">
+          <CardHeader className="items-center justify-items-center gap-3">
             <span className="flex size-14 items-center justify-center rounded-2xl bg-primary">
               <SparkMark size={34} />
             </span>
