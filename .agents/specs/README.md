@@ -18,5 +18,7 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [03](03-project-structure.md) | Modular structure and conventions | done |
 | [04](04-appwrite-foundation.md) | Appwrite project, schema, Google auth | done |
 | [05](05-personas-chats-data.md) | Personas and chats on real data | done |
+| [06](06-key-vault-and-providers.md) | Key vault and provider connections | done |
+| [07](07-onboarding.md) | Required onboarding modal (name, vault) | done |
 
 Statuses: `planned` -> `in-progress` -> `done`.

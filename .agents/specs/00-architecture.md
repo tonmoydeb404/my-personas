@@ -119,31 +119,25 @@ One per (user, persona): the measured and inferred communication profile (sectio
 
 **Goal:** a user signs in on a second device and their provider keys are there, without Appwrite (or anyone with database access) being able to read them.
 
-**Decision (user, 2026-11-28): unlock the vault with a passkey.** A passphrase remains as the fallback.
+**Decision (user, 2026-11-28): passphrase only.** Passkeys were considered (WebAuthn PRF), built, and dropped for simplicity; see spec 06.
 
-**Design: client-side encryption, key unlocked by a passkey.**
+**Design: client-side encryption with a vault passphrase.**
 
-1. The vault has one random 256-bit **vault key** (VK), generated in the browser. VK encrypts every API key (AES-GCM, fresh IV each).
-2. VK is never stored in the clear. It is stored **wrapped** (encrypted) once per unlock method, in `profiles.vault`:
-   - **Passkey method:** the user registers a WebAuthn passkey for this app with the **PRF extension**. The authenticator returns a stable secret for a fixed salt; we turn it into a wrapping key (HKDF) and wrap VK with it. Unlocking = a Face ID / fingerprint / security-key prompt.
-   - **Passphrase method (fallback):** wrapping key from PBKDF2-SHA256 (600,000+ iterations, or Argon2id if a WASM build is acceptable) over a passphrase the user chooses. Required on browsers or authenticators without PRF support, and doubles as the recovery path if a passkey is lost.
-3. A user may register **several** passkeys (phone, laptop, security key). Each wraps the same VK, so adding a device means unlocking once on a device that already can, then registering the new passkey.
-4. Keep VK as a **non-extractable `CryptoKey`** in memory. Optional "remember on this device" stores that object in IndexedDB. Auto-lock after inactivity.
-5. A small encrypted "check" value lets us detect a wrong passphrase immediately.
+1. The vault has one random 256-bit **vault key** (VK), generated in the browser. VK encrypts every API key (AES-GCM, fresh IV each, user id as additional authenticated data).
+2. VK is never stored in the clear. It is stored **wrapped** (encrypted) in `profiles.vault` under a key derived from the user's passphrase with PBKDF2-SHA256 (600,000 iterations, random salt). A wrong passphrase fails AES-GCM authentication.
+3. On a new device the user signs in with Google and types the passphrase once; keys decrypt locally.
+4. VK lives in memory. Optional "keep unlocked on this device" stores a **non-extractable** copy in IndexedDB, tagged with the vault id so a reset vault invalidates it. Locking forgets it.
 
 **Trade-offs, stated plainly:**
-- **Passkey availability.** Passkeys sync inside an ecosystem (iCloud Keychain, Google Password Manager) but not automatically between Apple and Android; the hybrid QR flow or the passphrase covers that.
-- **No recovery without a method.** If every passkey and the passphrase are lost, keys must be re-entered. The vault can be reset; chats and personas are unaffected. Encourage setting up the passphrase as a second method.
-- **Why not derive from Google login?** Anything derivable from the login alone is also derivable by whoever controls the backend. A passkey or passphrase is what makes the cloud blind.
+- **No recovery.** If the passphrase is lost, keys must be re-entered. Reset deletes the vault and all saved keys; chats and personas are unaffected.
+- **Why not derive from Google login?** Anything derivable from the login alone is also derivable by whoever controls the backend. A secret only the user knows is what makes the cloud blind.
 - **Proactive messages are limited.** A server that sends messages while the app is closed would need the plaintext key. That conflicts with the vault, so we do **lazy proactivity**: when the app opens after a gap, the persona may already have a message for you. Real push stays out of scope.
-
-**Verify before building (not yet checked):** current WebAuthn PRF support on iOS Safari, Android Chrome, desktop Chrome/Safari/Firefox, and in password managers; and that PRF output is stable across a synced passkey on a second device. If PRF is unreliable on a target platform, the passphrase becomes the primary method there.
 
 **Threat model**
 | Threat | Result |
 |---|---|
 | Appwrite database leak or insider | Only ciphertext exposed. Safe if the passphrase is strong |
-| Weak passphrase | Offline brute force is possible. Enforce length and show strength |
+| Weak passphrase | Offline brute force is possible. Minimum 12 characters is enforced |
 | XSS in our app | Can read unlocked keys. Mitigate: strict CSP, no `dangerouslySetInnerHTML`, sanitised markdown, minimal dependencies |
 | Stolen unlocked device | Keys usable. Mitigate: auto-lock, "forget this device" |
 | Provider-side logging | Out of our control; stated in the privacy policy |
@@ -200,7 +194,7 @@ Because the in-browser option works for every user with zero setup, it is the **
 Vectors from different models are not comparable. Each memory stores its `embeddingModel`; changing the setting triggers a background re-embed of that user's memories.
 
 **Verify before building**
-- Which launch providers allow **direct browser requests (CORS)**. Third-party write-ups (not official docs) say OpenRouter does; xAI and Azure AI Foundry are unchecked. Some need special headers, and Azure may need CORS configured on the resource. A provider that blocks browsers cannot work in a client-only design.
+- Which launch providers allow **direct browser requests (CORS)**. Verified 2026-11-28 (spec 06): OpenRouter and xAI do, tested from the owner's Chrome. Azure AI Foundry is still unverified because endpoints are per resource. Some need special headers, and Azure may need CORS configured on the resource. A provider that blocks browsers cannot work in a client-only design.
 - Current AI SDK package names and whether it offers a clean client-side (non-HTTP) transport. The plan is to call `streamText` directly in `lib/chat/send.ts` and manage state ourselves, instead of `useChat` against an API route.
 - Whether OpenRouter and xAI expose embeddings.
 
@@ -337,7 +331,7 @@ Each step is a releasable feature and becomes its own commits.
 
 ## 17. Open questions
 
-1. ~~Passphrase vs passkey~~ Resolved: passkey (WebAuthn PRF) primary, passphrase fallback.
+1. ~~Passphrase vs passkey~~ Resolved: passphrase only.
 2. Should chats and memories get an optional encrypted **private mode**?
 3. Which small **in-browser embedding model** to ship as the default (decide after measuring download size and speed on a phone).
 4. App name and contact email for the legal pages (still placeholders).
