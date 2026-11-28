@@ -1,6 +1,6 @@
 # 11 · Context management
 
-> Status: in-progress · Depends on: 00 (sections 8, 9, 15), 05, 08 · Last updated: 2026-11-29
+> Status: done · Depends on: 00 (sections 8, 9, 15), 05, 08 · Last updated: 2026-11-29
 
 ## Goal
 Chats currently send a fixed "last 30 messages" as history, which eventually overflows small context windows (and any custom or local model), and everything older than 30 messages is silently forgotten. This feature budgets the context per request against the selected model's window and keeps a rolling summary so long chats stay coherent without growing cost per turn.
@@ -68,9 +68,9 @@ Verified 2026-11-29:
 - **Unit tests (46 total, 15 new)** cover every pure behaviour listed above.
 - `npx tsc --noEmit`, `pnpm lint`, `pnpm test` and `npx vite build` pass.
 - **Live provider (real Groq key, owner's Chrome):** a real reply streamed into three stored bubbles after a reload; the captured outgoing request matched `assembleContext` exactly — persona card, texting rules, clock, and the stored history oldest first, with no summary layer yet (9 messages, under the trigger). Spec 08's live-provider gap is closed for Groq.
+- **Mock-provider browser run (60 exchanges, owner's account):** the context window bound exactly as designed — verbatim history grew to a **75-message ceiling** (~the 6,000-token input cap) and stayed there; at 52 messages past the cursor exactly **one** summary pass fired, saved, and every later request carried `Earlier in this chat (summary):` in the system prompt; after a reload the page sent **zero** requests to the mock — no re-summarize, idempotent via `upToMessageId`. The model selector listed the mock's models, and the persona's model id reached every request.
 
-**Not verified yet (stays in-progress):**
-- Mock-provider browser run: a 60-message conversation sends only card + summary + budgeted turns; a summary row appears with `upToMessageId` advanced; reload does not re-summarize. Sending 50+ real messages to the owner's chat is not acceptable to trigger it live.
+**Incidental finding (follow-up):** while the mock's summarizer responses were malformed, the pass retried **once per exchange** (never bursting) with the full 72-message chunk each time — correct per the idempotent-by-cursor design, but on a real provider that is a fat paid request every turn until a save succeeds. Consider a back-off (skip until N more messages after a failed attempt) in spec 12.
 
 ## Open questions / follow-ups
 - Tune the 6000-token input cap and thresholds once real `usage` lands (roadmap #9 adds the cost display that surfaces this). Groq's free-tier per-model TPM limit observed live is 8000 tokens, which makes the 6000 input cap a sensible default for it.
