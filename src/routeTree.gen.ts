@@ -11,11 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
-import { Route as AuthRouteImport } from './routes/auth'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppPersonaIdRouteImport } from './routes/app.$personaId'
+import { Route as AuthIndexRouteImport } from './routes/auth.index'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AppPersonaIdIndexRouteImport } from './routes/app.$personaId.index'
 import { Route as AppPersonaIdChatIdRouteImport } from './routes/app.$personaId.$chatId'
 
@@ -27,11 +28,6 @@ const IndexRoute = IndexRouteImport.update({
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -54,6 +50,16 @@ const AppPersonaIdRoute = AppPersonaIdRouteImport.update({
   path: '/$personaId',
   getParentRoute: () => AppRoute,
 } as any)
+const AuthIndexRoute = AuthIndexRouteImport.update({
+  id: '/auth/',
+  path: '/auth/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppPersonaIdIndexRoute = AppPersonaIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -68,20 +74,22 @@ const AppPersonaIdChatIdRoute = AppPersonaIdChatIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
-  '/auth': typeof AuthRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/app/$personaId': typeof AppPersonaIdRouteWithChildren
+  '/auth/callback': typeof AuthCallbackRoute
   '/app/': typeof AppIndexRoute
+  '/auth/': typeof AuthIndexRoute
   '/app/$personaId/$chatId': typeof AppPersonaIdChatIdRoute
   '/app/$personaId/': typeof AppPersonaIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/app': typeof AppIndexRoute
+  '/auth': typeof AuthIndexRoute
   '/app/$personaId/$chatId': typeof AppPersonaIdChatIdRoute
   '/app/$personaId': typeof AppPersonaIdIndexRoute
 }
@@ -89,11 +97,12 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
-  '/auth': typeof AuthRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/app/$personaId': typeof AppPersonaIdRouteWithChildren
+  '/auth/callback': typeof AuthCallbackRoute
   '/app/': typeof AppIndexRoute
+  '/auth/': typeof AuthIndexRoute
   '/app/$personaId/$chatId': typeof AppPersonaIdChatIdRoute
   '/app/$personaId/': typeof AppPersonaIdIndexRoute
 }
@@ -102,31 +111,34 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/app'
-    | '/auth'
     | '/privacy'
     | '/terms'
     | '/app/$personaId'
+    | '/auth/callback'
     | '/app/'
+    | '/auth/'
     | '/app/$personaId/$chatId'
     | '/app/$personaId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/auth'
     | '/privacy'
     | '/terms'
+    | '/auth/callback'
     | '/app'
+    | '/auth'
     | '/app/$personaId/$chatId'
     | '/app/$personaId'
   id:
     | '__root__'
     | '/'
     | '/app'
-    | '/auth'
     | '/privacy'
     | '/terms'
     | '/app/$personaId'
+    | '/auth/callback'
     | '/app/'
+    | '/auth/'
     | '/app/$personaId/$chatId'
     | '/app/$personaId/'
   fileRoutesById: FileRoutesById
@@ -134,9 +146,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
-  AuthRoute: typeof AuthRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthIndexRoute: typeof AuthIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -153,13 +166,6 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AppRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -189,6 +195,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/$personaId'
       preLoaderRoute: typeof AppPersonaIdRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/auth/': {
+      id: '/auth/'
+      path: '/auth'
+      fullPath: '/auth/'
+      preLoaderRoute: typeof AuthIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/app/$personaId/': {
       id: '/app/$personaId/'
@@ -236,9 +256,10 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
-  AuthRoute: AuthRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
+  AuthIndexRoute: AuthIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

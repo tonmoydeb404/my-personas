@@ -1,15 +1,24 @@
-import { Outlet, createFileRoute } from '@tanstack/react-router'
-import { PersonaSidebar } from '#/components/persona-sidebar'
+import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import { PersonaSidebar } from '#/features/personas'
+import { getCurrentUser } from '#/lib/appwrite'
 
 export const Route = createFileRoute('/app')({
+  // The session lives in the browser, so the guard cannot run on the server.
+  ssr: false,
+  beforeLoad: async () => {
+    const user = await getCurrentUser()
+    if (!user) throw redirect({ to: '/auth' })
+    return { user }
+  },
   head: () => ({ meta: [{ title: 'Chats · Personas' }] }),
   component: AppShell,
 })
 
 function AppShell() {
+  const { user } = Route.useRouteContext()
   return (
     <div className="flex h-dvh overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)]">
-      <PersonaSidebar />
+      <PersonaSidebar userName={user.name} />
       <Outlet />
     </div>
   )

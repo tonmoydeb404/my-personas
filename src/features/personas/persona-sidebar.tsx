@@ -1,13 +1,21 @@
 import { Link, useParams } from '@tanstack/react-router'
-import { Avatar } from './avatar'
-import { PlusSquareIcon, SettingsIcon, SparkMark } from './icons'
-import { personas } from '#/lib/mock'
+import { Avatar, PlusSquareIcon, SettingsIcon, SignOutIcon, SparkMark } from '#/components'
+import { useSignOut } from '#/features/auth'
+import { personas } from '#/lib'
 
 const toolBtn =
   'flex size-10 items-center justify-center rounded-md text-ink-2 transition-colors duration-250 ease-pop hover:bg-ink/6 hover:text-ink'
 
-export function PersonaSidebar() {
+/**
+ * Desktop-only narrow rail listing every persona as an avatar.
+ * Clicking one opens that persona's session list (route /app/$personaId).
+ * On mobile the full-width PersonaList is used instead.
+ *
+ * @param userName - shown as the profile initial at the bottom of the rail.
+ */
+export function PersonaSidebar({ userName }: { userName: string }) {
   const { personaId } = useParams({ strict: false })
+  const signOut = useSignOut()
 
   return (
     <nav
@@ -69,12 +77,15 @@ export function PersonaSidebar() {
       <button className={`${toolBtn} mt-2`} aria-label="Settings">
         <SettingsIcon size={22} />
       </button>
+      <button onClick={() => void signOut()} className={toolBtn} aria-label="Sign out" title="Sign out">
+        <SignOutIcon />
+      </button>
       <span
         role="img"
         aria-label="Your profile"
         className="mt-3 flex size-9 shrink-0 items-center justify-center rounded-full border border-ink/8 bg-accent-soft text-sm font-semibold text-accent-ink"
       >
-        T
+        {userName.trim().charAt(0).toUpperCase() || '?'}
       </span>
     </nav>
   )

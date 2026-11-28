@@ -1,21 +1,27 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Avatar } from './avatar'
+import { useSignOut } from '#/features/auth'
 import {
+  Avatar,
   ArchiveIcon,
   CheckIcon,
   ChevronDownIcon,
-  MoreIcon,
+  SignOutIcon,
   PlusSquareIcon,
   SearchIcon,
-} from './icons'
-import { lastMessage, personas } from '#/lib/mock'
+} from '#/components'
+import { lastMessage, personas } from '#/lib'
 
 type Filter = 'all' | 'unread' | 'pinned'
 
+/**
+ * Mobile-only full-width persona list (first screen of the mobile flow:
+ * personas -> sessions -> chat). Supports search and All/Unread/Pinned filters.
+ */
 export function PersonaList() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  const signOut = useSignOut()
 
   const unreadCount = personas.filter((p) => p.unread > 0).length
   const q = query.trim().toLowerCase()
@@ -50,8 +56,12 @@ export function PersonaList() {
           <button aria-label="New persona" className="flex size-9 items-center justify-center rounded-full text-ink-2 transition duration-250 ease-pop hover:bg-hover hover:text-ink">
             <PlusSquareIcon />
           </button>
-          <button aria-label="Menu" className="flex size-9 items-center justify-center rounded-full text-ink-2 transition duration-250 ease-pop hover:bg-hover hover:text-ink">
-            <MoreIcon />
+          <button
+            onClick={() => void signOut()}
+            aria-label="Sign out"
+            className="flex size-9 items-center justify-center rounded-full text-ink-2 transition duration-250 ease-pop hover:bg-hover hover:text-ink"
+          >
+            <SignOutIcon />
           </button>
         </div>
       </header>
