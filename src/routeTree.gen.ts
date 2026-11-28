@@ -15,6 +15,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppPersonaIdRouteImport } from './routes/app.$personaId'
+import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AuthIndexRouteImport } from './routes/auth.index'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AppPersonaIdIndexRouteImport } from './routes/app.$personaId.index'
@@ -50,6 +51,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppPersonaIdRoute = AppPersonaIdRouteImport.update({
   id: '/$personaId',
   path: '/$personaId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
 const AuthIndexRoute = AuthIndexRouteImport.update({
@@ -90,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/app/$personaId': typeof AppPersonaIdRouteWithChildren
+  '/app/settings': typeof AppSettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/app/': typeof AppIndexRoute
   '/auth/': typeof AuthIndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/app/settings': typeof AppSettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/app': typeof AppIndexRoute
   '/auth': typeof AuthIndexRoute
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/app/$personaId': typeof AppPersonaIdRouteWithChildren
+  '/app/settings': typeof AppSettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/app/': typeof AppIndexRoute
   '/auth/': typeof AuthIndexRoute
@@ -133,6 +142,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/app/$personaId'
+    | '/app/settings'
     | '/auth/callback'
     | '/app/'
     | '/auth/'
@@ -145,6 +155,7 @@ export interface FileRouteTypes {
     | '/'
     | '/privacy'
     | '/terms'
+    | '/app/settings'
     | '/auth/callback'
     | '/app'
     | '/auth'
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/app/$personaId'
+    | '/app/settings'
     | '/auth/callback'
     | '/app/'
     | '/auth/'
@@ -219,6 +231,13 @@ declare module '@tanstack/react-router' {
       path: '/$personaId'
       fullPath: '/app/$personaId'
       preLoaderRoute: typeof AppPersonaIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/settings': {
+      id: '/app/settings'
+      path: '/settings'
+      fullPath: '/app/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
     '/auth/': {
@@ -282,6 +301,7 @@ const AppPersonaIdRouteWithChildren = AppPersonaIdRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppPersonaIdRoute: typeof AppPersonaIdRouteWithChildren
+  AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppPersonasNewRoute: typeof AppPersonasNewRoute
   AppPersonasPersonaIdEditRoute: typeof AppPersonasPersonaIdEditRoute
@@ -289,6 +309,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppPersonaIdRoute: AppPersonaIdRouteWithChildren,
+  AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppPersonasNewRoute: AppPersonasNewRoute,
   AppPersonasPersonaIdEditRoute: AppPersonasPersonaIdEditRoute,

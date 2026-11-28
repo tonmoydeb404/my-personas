@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import { OnboardingDialog } from '#/features/onboarding'
 import { PersonaSidebar } from '#/features/personas'
-import { CurrentUserProvider, useRealtimeSync } from '#/data'
+import { CurrentUserProvider, useProfile, useRealtimeSync, VaultProvider } from '#/data'
 import { getCurrentUser } from '#/lib/appwrite'
 
 export const Route = createFileRoute('/app')({
@@ -17,13 +18,25 @@ export const Route = createFileRoute('/app')({
 
 function AppShell() {
   const { user } = Route.useRouteContext()
-  useRealtimeSync()
   return (
     <CurrentUserProvider user={user}>
-      <div className="flex h-dvh overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)]">
-        <PersonaSidebar userName={user.name} />
-        <Outlet />
-      </div>
+      <VaultProvider>
+        <AppFrame />
+      </VaultProvider>
     </CurrentUserProvider>
+  )
+}
+
+/** The signed-in layout. Lives inside the providers so it can read the profile and vault. */
+function AppFrame() {
+  const { user } = Route.useRouteContext()
+  const { data: profile } = useProfile()
+  useRealtimeSync()
+  return (
+    <div className="flex h-dvh overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)]">
+      <PersonaSidebar userName={profile?.displayName || user.name} />
+      <Outlet />
+      <OnboardingDialog />
+    </div>
   )
 }

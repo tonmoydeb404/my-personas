@@ -4,5 +4,7 @@
  */
 export * from './avatar'
 export * from './empty-pane'
+export * from './form-controls'
 export * from './icons'
+export * from './responsive-dialog'
 export * from './status-pane'
