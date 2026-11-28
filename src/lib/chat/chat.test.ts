@@ -1,7 +1,6 @@
 import { APICallError } from 'ai'
 import { describe, expect, it } from 'vitest'
 import { createBubbleSplitter } from './bubbles'
-import { buildHistory, buildSystemPrompt, MAX_CONTEXT_MESSAGES, TEXTING_RULES } from './context'
 import { describeChatError } from './errors'
 import { typingDelayMs } from './typing-delay'
 
@@ -49,29 +48,6 @@ describe('typingDelayMs', () => {
     expect(typingDelayMs('')).toBe(600)
     expect(typingDelayMs('hi')).toBeGreaterThan(typingDelayMs(''))
     expect(typingDelayMs('x'.repeat(10_000))).toBe(3500)
-  })
-})
-
-describe('buildSystemPrompt', () => {
-  it('contains the persona card, the texting rules and the time', () => {
-    const prompt = buildSystemPrompt('  You are Kai.  ', new Date('2026-11-28T20:15:00'))
-    expect(prompt.startsWith('You are Kai.')).toBe(true)
-    expect(prompt).toContain(TEXTING_RULES)
-    expect(prompt).toMatch(/Current time: .*2026.*8:15\sPM\./)
-  })
-})
-
-describe('buildHistory', () => {
-  it('keeps only the latest messages, in order, and drops empty ones', () => {
-    const messages = Array.from({ length: 40 }, (_, i) => ({
-      role: i % 2 === 0 ? ('user' as const) : ('assistant' as const),
-      text: `m${i}`,
-    }))
-    messages.splice(20, 0, { role: 'user', text: '   ' })
-    const history = buildHistory(messages)
-    expect(history).toHaveLength(MAX_CONTEXT_MESSAGES)
-    expect(history.at(-1)).toEqual({ role: 'assistant', content: 'm39' })
-    expect(history.some((m) => typeof m.content === 'string' && m.content.trim() === '')).toBe(false)
   })
 })
 

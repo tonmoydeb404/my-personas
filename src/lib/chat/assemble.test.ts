@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest'
+import { TEXTING_RULES } from './context'
+import { assembleContext, inputBudget } from './assemble'
+import { estimateTokens } from './tokens'
+import { mergeSummaryPrompt } from './summarize'
+
+describe('estimateTokens', () => {
+  it('is roughly a quarter of the text, never zero', () => {
+    expect(estimateTokens('')).toBe(1)
+    expect(estimateTokens('abcd')).toBe(1)
+    expect(estimateTokens('abcde')).toBe(2)
+    expect(estimateTokens('x'.repeat(400))).toBe(100)
+  })
+})
+
+describe('inputBudget', () => {
+  it('caps input and reserves room for the reply', () => {
+    expect(inputBudget(256_000)).toBe(6000) // the cap dominates big windows
+    expect(inputBudget(8192)).toBe(6000)
+    expect(inputBudget(4096)).toBe(2048)
+    expect(inputBudget(2048)).toBe(1024) // floor: always send something
+  })
+})
+
+describe('assembleContext', () => {
+  const turn = (i: number) => ({ role: i % 2 === 0 ? ('user' as const) : ('assistant' as const), text: `m${i}` })
+  const history = (n: number) => Array.from({ length: n }, (_, i) => turn(i))
+
+  it('layers the system prompt stable-first: card, rules, summary, clock', () => {
+    const { system } = assembleContext({
+      personaCard: '  You are Kai.  ',
+      history: history(4),
+      summary: 'Met at the conference.',
+      contextWindow: 8192,
+      now: new Date('2026-11-28T20:15:00'),
+    })
+    expect(system.startsWith('You are Kai.')).toBe(true)
+    expect(system).toContain(TEXTING_RULES)
+    expect(system).toContain('Earlier in this chat (summary):\nMet at the conference.')
+    expect(system).toMatch(/Current time: .*2026.*8:15\sPM\./)
+    expect(system.indexOf('You are Kai.')).toBeLessThan(system.indexOf(TEXTING_RULES))
+    expect(system.indexOf(TEXTING_RULES)).toBeLessThan(system.indexOf('Earlier in this chat'))
+    expect(system.indexOf('Earlier in this chat')).toBeLessThan(system.indexOf('Current time'))
+  })
+
+  it('omits the summary layer when there is none', () => {
+    const { system } = assembleContext({ personaCard: 'Kai.', history: [], contextWindow: 8192 })
+    expect(system).not.toContain('summary')
+  })
+
+  it('drops the oldest turns first and reports how many', () => {
+    // Fat turns so the budget actually binds: ~80 tokens each against a 2048 budget.
+    const fat = (i: number) => ({ role: i % 2 === 0 ? ('user' as const) : ('assistant' as const), text: `m${i} ${'x'.repeat(300)}` })
+    const { messages, droppedTurns } = assembleContext({
+      personaCard: 'Kai.',
+      history: Array.from({ length: 40 }, (_, i) => fat(i)),
+      contextWindow: 4096,
+    })
+    expect(droppedTurns).toBeGreaterThan(0)
+    const last = String(messages.at(-1)?.content)
+    expect(last.startsWith('m39 ')).toBe(true)
+    expect(messages[0]?.content).not.toContain('m0 ')
+  })
+
+  it('never drops the newest turn, even when it alone breaks the budget', () => {
+    const { messages, droppedTurns } = assembleContext({
+      personaCard: 'Kai.',
+      history: [{ role: 'user', text: 'x'.repeat(40_000) }],
+      contextWindow: 2048,
+    })
+    expect(messages).toHaveLength(1)
+    expect(droppedTurns).toBe(0)
+  })
+
+  it('counts the system prompt against the budget', () => {
+    const fat = (i: number) => ({ role: i % 2 === 0 ? ('user' as const) : ('assistant' as const), text: `m${i} ${'x'.repeat(300)}` })
+    const turns40 = Array.from({ length: 40 }, (_, i) => fat(i))
+    const small = assembleContext({ personaCard: 'Kai.', history: turns40, contextWindow: 4096 })
+    const huge = assembleContext({ personaCard: `Kai. ${'x'.repeat(20_000)}`, history: turns40, contextWindow: 4096 })
+    expect(huge.messages.length).toBeLessThan(small.messages.length)
+    expect(huge.droppedTurns).toBeGreaterThan(small.droppedTurns)
+  })
+
+  it('drops empty messages wherever they sit', () => {
+    const { messages } = assembleContext({
+      personaCard: 'Kai.',
+      history: [{ role: 'user', text: '   ' }, turn(1), { role: 'user', text: '' }, turn(3)],
+      contextWindow: 8192,
+    })
+    expect(messages.map((m) => m.content)).toEqual(['m1', 'm3'])
+  })
+})
+
+describe('mergeSummaryPrompt', () => {
+  it('merges the previous summary with the transcript and demands summary-only output', () => {
+    const prompt = mergeSummaryPrompt('Lives in Berlin.', [
+      { role: 'user', text: 'I got a dog.' },
+      { role: 'assistant', text: 'Congrats!' },
+    ])
+    expect(prompt).toContain('Previous summary:\nLives in Berlin.')
+    expect(prompt).toContain('User: I got a dog.')
+    expect(prompt).toContain('Persona: Congrats!')
+    expect(prompt).toContain('Output the merged summary only.')
+  })
+
+  it('says when there is no previous summary', () => {
+    expect(mergeSummaryPrompt(null, [{ role: 'user', text: 'hi' }])).toContain('(none yet)')
+  })
+})

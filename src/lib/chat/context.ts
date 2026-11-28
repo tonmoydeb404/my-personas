@@ -1,6 +1,6 @@
 import type { ModelMessage } from 'ai'
 
-/** How many of the latest messages are sent as history (spec 08; token budgets come later). */
+/** How many of the latest messages are sent as history (spec 08); also the summary window (spec 11). */
 export const MAX_CONTEXT_MESSAGES = 30
 
 /**
@@ -18,21 +18,17 @@ export const TEXTING_RULES = [
 
 const clockFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeStyle: 'short' })
 
-/** The system prompt: the persona card, the texting rules and the current time. */
-export function buildSystemPrompt(personaCard: string, now: Date = new Date()): string {
-  return [personaCard.trim(), TEXTING_RULES, `Current time: ${clockFormat.format(now)}.`].join('\n\n')
+/** The clock line: now, and where it sits in the system prompt (architecture section 9). */
+export function clockLine(now: Date = new Date()): string {
+  return `Current time: ${clockFormat.format(now)}.`
 }
 
 /** A chat message as the context builder needs it. */
 export type HistoryMessage = { role: 'user' | 'assistant'; text: string }
 
-/** The latest messages as model messages, oldest first. Empty messages are dropped. */
-export function buildHistory(
-  messages: ReadonlyArray<HistoryMessage>,
-  limit: number = MAX_CONTEXT_MESSAGES,
-): Array<ModelMessage> {
+/** Model messages, oldest first, empty texts dropped. Shared helper of the context builders. */
+export function toModelMessages(messages: ReadonlyArray<HistoryMessage>): Array<ModelMessage> {
   return messages
     .filter((m) => m.text.trim().length > 0)
-    .slice(-limit)
-    .map((m) => ({ role: m.role, content: m.text }))
+    .map((m) => ({ role: m.role, content: m.text.trim() }))
 }

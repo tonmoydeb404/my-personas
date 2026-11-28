@@ -35,18 +35,21 @@ import {
   Skeleton,
 } from '#/components'
 import {
+  planSummary,
   resolveChatModel,
   useApiKeyReader,
   useAppendMessage,
+  useChatSummary,
   useConnections,
   useMessages,
+  useSaveSummary,
   useVault,
 } from '#/data'
 import type { Chat, Message as ChatMessage, Persona } from '#/data'
 import { formatDayLabel, formatMessageTime } from '#/lib'
-import { buildHistory, buildSystemPrompt, describeChatError, streamBubbles, typingDelayMs } from '#/lib/chat'
+import { assembleContext, describeChatError, streamBubbles, summarizeChat, typingDelayMs } from '#/lib/chat'
 import type { ChatError } from '#/lib/chat'
-import { createChatModel, PROVIDERS } from '#/lib/providers'
+import { contextWindowFor, createChatModel, PROVIDERS } from '#/lib/providers'
 import { ReplyNotice } from './reply-notice'
 import { SetupNotice } from './setup-notice'
 
@@ -72,14 +75,18 @@ const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Dat
  *
  * Sending (spec 08): the user's message is stored first, then the reply is streamed from the
  * persona's model, split into bubbles, and each bubble is shown after a typing delay and stored.
+ * Context is assembled within the model's budget with the rolling summary (spec 11), usage is
+ * recorded on the last bubble, and a background pass folds old messages into the summary.
  * The thread is the shadcn chat primitives (spec 10).
  */
 export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }) {
   const { data: messages = [], isPending, isError } = useMessages(chat.id)
+  const { data: summaryRow } = useChatSummary(chat.id)
   const { data: connections = [], isPending: connectionsPending } = useConnections()
   const vault = useVault()
   const readApiKey = useApiKeyReader()
   const append = useAppendMessage(chat)
+  const saveSummary = useSaveSummary(chat.id)
   const resolution = resolveChatModel(persona.chatModel, connections)
   const [typing, setTyping] = useState(false)
   const [draft, setDraft] = useState('')
@@ -92,6 +99,25 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
 
   const canReply = resolution.status === 'ready' && vault.status === 'unlocked'
 
+  /**
+   * Folds the oldest messages into the rolling summary (spec 11). Best-effort: a failure is
+   * silent here and the next pass after the trigger retries, since the cursor never advanced.
+   */
+  const runSummaryPass = async (allMessages: Array<ChatMessage>) => {
+    if (resolution.status !== 'ready') return
+    const plan = planSummary({ upToMessageId: summaryRow?.upToMessageId ?? null, messages: allMessages })
+    if (!plan) return
+    try {
+      const { connection, modelId } = resolution
+      const apiKey = await readApiKey(connection)
+      const model = createChatModel({ provider: connection.provider, baseUrl: connection.baseUrl, apiKey, modelId })
+      const text = await summarizeChat({ model, previousSummary: summaryRow?.text, messages: plan.chunk })
+      await saveSummary.mutateAsync({ upToMessageId: plan.upToMessageId, text, previous: summaryRow ?? null })
+    } catch {
+      // Silent by design (spec 11): the cursor only moves after a successful save.
+    }
+  }
+
   /** Asks the persona's model to answer `history` and shows the reply bubble by bubble. */
   const generateReply = async (history: Array<ChatMessage>) => {
     if (resolution.status !== 'ready') return
@@ -102,21 +128,32 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
     abortRef.current = controller
     setReplyError(null)
     setTyping(true)
+    const appended: Array<ChatMessage> = []
     try {
       const apiKey = await readApiKey(connection)
       const model = createChatModel({ provider: connection.provider, baseUrl: connection.baseUrl, apiKey, modelId })
-      let shown = 0
+      const assembled = assembleContext({
+        personaCard: persona.systemPrompt,
+        summary: summaryRow?.text,
+        history,
+        contextWindow: contextWindowFor(connection.provider, modelId),
+      })
       for await (const bubble of streamBubbles({
         model,
-        system: buildSystemPrompt(persona.systemPrompt),
-        messages: buildHistory(history),
+        system: assembled.system,
+        messages: assembled.messages,
         signal: controller.signal,
       })) {
-        await wait(typingDelayMs(bubble), controller.signal)
-        await append.mutateAsync({ role: 'assistant', text: bubble, model: { connectionId: connection.id, modelId } })
-        shown += 1
+        await wait(typingDelayMs(bubble.text), controller.signal)
+        const stored = await append.mutateAsync({
+          role: 'assistant',
+          text: bubble.text,
+          model: { connectionId: connection.id, modelId },
+          usage: bubble.usage,
+        })
+        appended.push(stored)
       }
-      if (shown === 0) setReplyError({ kind: 'unknown', message: `${providerName} sent an empty reply.` })
+      if (appended.length === 0) setReplyError({ kind: 'unknown', message: `${providerName} sent an empty reply.` })
     } catch (error) {
       const described = describeChatError(error, providerName)
       if (described.kind !== 'aborted') setReplyError(described)
@@ -124,6 +161,8 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
       if (abortRef.current === controller) abortRef.current = null
       setTyping(false)
     }
+    // Only when the reply landed: the summary pass reads the thread as it now stands (spec 11).
+    if (appended.length > 0) await runSummaryPass([...history, ...appended]).catch(() => {})
   }
 
   const send = async () => {

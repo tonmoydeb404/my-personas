@@ -1,3 +1,5 @@
+import type { ReplyUsage } from '#/lib/chat'
+
 /** One piece of message content. Only text exists today; the shape leaves room for attachments. */
 export type MessagePart = { type: 'text'; text: string }
 
@@ -10,6 +12,22 @@ export type Message = {
   role: MessageRole
   text: string
   createdAt: string
+  /** Token usage of the response, on the final bubble of an assistant reply (spec 11). */
+  usage?: ReplyUsage | null
+}
+
+/** Reads the `usage` column. Unknown or malformed content yields `null`. */
+export function parseUsage(raw: string | null | undefined): ReplyUsage | null {
+  if (!raw) return null
+  try {
+    const value: unknown = JSON.parse(raw)
+    if (typeof value !== 'object' || value === null) return null
+    const numeric = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null)
+    const { inputTokens, outputTokens } = value as Record<string, unknown>
+    return { inputTokens: numeric(inputTokens), outputTokens: numeric(outputTokens) }
+  } catch {
+    return null
+  }
 }
 
 /** Serialises text into the `parts` column format. */

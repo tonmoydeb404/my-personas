@@ -1,0 +1,66 @@
+import type { ModelMessage } from 'ai'
+import { clockLine, TEXTING_RULES, toModelMessages } from './context'
+import type { HistoryMessage } from './context'
+import { estimateTokens, MESSAGE_TOKEN_OVERHEAD } from './tokens'
+
+/** Kept back for the reply so input plus output always fits the window (spec 11). */
+export const OUTPUT_TOKEN_RESERVE = 2048
+
+/**
+ * Starting input cap (architecture section 9). Any window above ~8k hits this first, which
+ * keeps cost flat per turn; raise it only with real `usage` numbers in hand.
+ */
+export const INPUT_TOKEN_CAP = 6000
+
+/** The token budget for everything sent as input, at least enough for the newest turn. */
+export function inputBudget(contextWindow: number): number {
+  return Math.max(1024, Math.min(contextWindow - OUTPUT_TOKEN_RESERVE, INPUT_TOKEN_CAP))
+}
+
+export type AssembledContext = {
+  system: string
+  messages: Array<ModelMessage>
+  /** How many older turns were cut to fit the budget (they are covered by the summary). */
+  droppedTurns: number
+}
+
+/**
+ * Builds one request's context (architecture section 9, spec 11). Layers go stable first so
+ * provider prompt caching can reuse the prefix: persona card, texting rules, rolling summary,
+ * clock last. Recent turns fill what is left of the budget, oldest dropped first; the persona
+ * card, rules and summary are never dropped. Layers that do not exist yet (user profile,
+ * memories, voice samples) slot in between the rules and the summary (spec 12+).
+ */
+export function assembleContext(params: {
+  personaCard: string
+  history: ReadonlyArray<HistoryMessage>
+  /** Text of the chat's rolling summary, when one exists. */
+  summary?: string | null
+  /** The selected model's context window, from the provider registry. */
+  contextWindow: number
+  now?: Date
+}): AssembledContext {
+  const summary = params.summary?.trim()
+  const system = [
+    params.personaCard.trim(),
+    TEXTING_RULES,
+    summary ? `Earlier in this chat (summary):\n${summary}` : '',
+    clockLine(params.now ?? new Date()),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+
+  let remaining = inputBudget(params.contextWindow) - estimateTokens(system)
+  const candidates = toModelMessages(params.history)
+  const messages: Array<ModelMessage> = []
+  let kept = 0
+  for (let i = candidates.length - 1; i >= 0; i--) {
+    const cost = estimateTokens(String(candidates[i].content)) + MESSAGE_TOKEN_OVERHEAD
+    // The newest turn always goes out, even if it alone breaks the budget.
+    if (kept > 0 && cost > remaining) break
+    remaining -= cost
+    kept += 1
+    messages.unshift(candidates[i])
+  }
+  return { system, messages, droppedTurns: candidates.length - kept }
+}

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ReplyUsage } from '#/lib/chat'
 import { useCurrentUser } from '../session'
 import { createChat, listChats } from './chat-repository'
 import { appendMessage, listMessages } from './message-repository'
@@ -46,7 +47,12 @@ export function useAppendMessage(chat: Chat | undefined) {
   const user = useCurrentUser()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: { role: MessageRole; text: string; model?: { connectionId: string; modelId: string } }) => {
+    mutationFn: (input: {
+      role: MessageRole
+      text: string
+      model?: { connectionId: string; modelId: string }
+      usage?: ReplyUsage | null
+    }) => {
       if (!chat) throw new Error('Chat not loaded.')
       return appendMessage({ userId: user.$id, chat, ...input })
     },
