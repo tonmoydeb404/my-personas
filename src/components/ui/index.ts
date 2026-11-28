@@ -3,6 +3,7 @@
  * and put app-specific styling in the app's own components. Import from '#/components'.
  */
 export * from './alert'
+export * from './alert-dialog'
 export * from './avatar'
 export * from './badge'
 export * from './bubble'

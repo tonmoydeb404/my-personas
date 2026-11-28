@@ -21,7 +21,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '#/components'
-import { useSignOut } from '#/features/auth'
+import { SignOutConfirm } from '#/features/auth'
 import { ThemeToggle } from '#/features/theme'
 import { useChats, usePersonas } from '#/data'
 import { formatListTime } from '#/lib'
@@ -36,7 +36,6 @@ type Filter = 'all' | 'unread' | 'pinned'
 export function PersonaList() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
-  const signOut = useSignOut()
   const { data: personas = [], isPending, isError } = usePersonas()
   const { data: chats = [] } = useChats()
 
@@ -70,9 +69,11 @@ export function PersonaList() {
             </Link>
           </Button>
           <ThemeToggle />
-          <Button variant="ghost" size="icon" onClick={() => void signOut()} aria-label="Sign out">
-            <LogOutIcon />
-          </Button>
+          <SignOutConfirm>
+            <Button variant="ghost" size="icon" aria-label="Sign out">
+              <LogOutIcon />
+            </Button>
+          </SignOutConfirm>
         </div>
       </header>
 

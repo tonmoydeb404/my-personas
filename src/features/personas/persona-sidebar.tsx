@@ -12,7 +12,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '#/components'
-import { useSignOut } from '#/features/auth'
+import { SignOutConfirm } from '#/features/auth'
 import { ThemeToggle } from '#/features/theme'
 import { usePersonas } from '#/data'
 
@@ -43,7 +43,6 @@ function RailButton({
  */
 export function PersonaSidebar({ userName }: { userName: string }) {
   const { personaId } = useParams({ strict: false })
-  const signOut = useSignOut()
   const { data: personas = [], isError } = usePersonas()
 
   return (
@@ -125,9 +124,11 @@ export function PersonaSidebar({ userName }: { userName: string }) {
         <TooltipContent side="right">Settings</TooltipContent>
       </Tooltip>
       <ThemeToggle size="icon-lg" />
-      <RailButton label="Sign out" onClick={() => void signOut()}>
-        <LogOutIcon />
-      </RailButton>
+      <SignOutConfirm>
+        <RailButton label="Sign out">
+          <LogOutIcon />
+        </RailButton>
+      </SignOutConfirm>
       <Avatar className="mt-3 size-9" role="img" aria-label="Your profile">
         <AvatarFallback className="bg-brand-soft font-semibold text-brand-ink">
           {userName.trim().charAt(0).toUpperCase() || '?'}

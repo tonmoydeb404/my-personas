@@ -3,6 +3,14 @@ import type { FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { EllipsisVerticalIcon, InfoIcon, TextCursorInputIcon, Trash2Icon, UserPenIcon } from 'lucide-react'
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -88,22 +96,32 @@ function DeleteDialog({ chat, persona, onClose }: { chat: Chat; persona: Persona
   }
 
   return (
-    <ResponsiveDialog
-      title="Delete this chat?"
-      description={`“${chat.title}” and all of its messages will be removed. This can’t be undone.`}
-      onClose={onClose}
-    >
-      <FieldError>{failed ? 'Couldn’t delete the chat. Try again.' : null}</FieldError>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="destructive" disabled={remove.isPending} onClick={() => void confirm()}>
-          {remove.isPending && <Spinner data-icon="inline-start" />}
-          Delete chat
-        </Button>
-        <Button variant="outline" disabled={remove.isPending} onClick={onClose}>
-          Cancel
-        </Button>
-      </div>
-    </ResponsiveDialog>
+    <AlertDialog open onOpenChange={(open) => !open && !remove.isPending && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this chat?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {`“${chat.title}” and all of its messages will be removed. This can’t be undone.`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <FieldError>{failed ? 'Couldn’t delete the chat. Try again.' : null}</FieldError>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={remove.isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={remove.isPending}
+            // Keep the dialog open while deleting, and after a failure so the error is seen.
+            onClick={(event) => {
+              event.preventDefault()
+              void confirm()
+            }}
+          >
+            {remove.isPending && <Spinner data-icon="inline-start" />}
+            Delete chat
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 
