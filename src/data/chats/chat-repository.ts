@@ -89,8 +89,11 @@ export async function setChatMemoryFields(
   await tablesDB.updateRow({ databaseId, tableId: TABLES.chats, rowId: id, data: fields })
 }
 
-/** Deletes every row of `tableId` that belongs to the chat, a page at a time (the SDK has no bulk delete). */
+/** Deletes every row of `tableId` that belongs to the chat (the SDK has no bulk delete). */
 async function deleteChatRows(tableId: string, chatId: string): Promise<void> {
+  // Small throttled batches: a 100-wide parallel delete trips Appwrite Cloud's rate limit (429).
+  const BATCH = 3
+  const PAUSE_MS = 600
   for (;;) {
     const page = await tablesDB.listRows({
       databaseId,
@@ -98,12 +101,18 @@ async function deleteChatRows(tableId: string, chatId: string): Promise<void> {
       queries: [Query.equal('chatId', chatId), Query.select(['$id']), Query.limit(100)],
     })
     if (page.rows.length === 0) return
-    await Promise.all(page.rows.map((row) => tablesDB.deleteRow({ databaseId, tableId, rowId: row.$id })))
+    for (let i = 0; i < page.rows.length; i += BATCH) {
+      const batch = page.rows.slice(i, i + BATCH)
+      await Promise.all(batch.map((row) => tablesDB.deleteRow({ databaseId, tableId, rowId: row.$id })))
+      await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
+    }
   }
 }
 
 /** Deletes the chat-scope memories of a chat (they point at it through `scopeId`, not a chatId column). */
 async function deleteChatScopeMemories(chatId: string): Promise<void> {
+  const BATCH = 3
+  const PAUSE_MS = 600
   for (;;) {
     const page = await tablesDB.listRows({
       databaseId,
@@ -111,7 +120,11 @@ async function deleteChatScopeMemories(chatId: string): Promise<void> {
       queries: [Query.equal('scope', 'chat'), Query.equal('scopeId', chatId), Query.select(['$id']), Query.limit(100)],
     })
     if (page.rows.length === 0) return
-    await Promise.all(page.rows.map((row) => tablesDB.deleteRow({ databaseId, tableId: TABLES.memories, rowId: row.$id })))
+    for (let i = 0; i < page.rows.length; i += BATCH) {
+      const batch = page.rows.slice(i, i + BATCH)
+      await Promise.all(batch.map((row) => tablesDB.deleteRow({ databaseId, tableId: TABLES.memories, rowId: row.$id })))
+      await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
+    }
   }
 }
 
