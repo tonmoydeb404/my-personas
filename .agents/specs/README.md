@@ -26,5 +26,7 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [11](11-context-management.md) | Context management (budget, window, summaries) | done |
 | [12](12-groq-provider.md) | Groq provider (official `@ai-sdk/groq`) | done |
 | [13](13-chat-thread-actions-and-theming.md) | Chat thread actions and dark theme | done |
+| [14](14-memory.md) | Memory (extraction, tiers, what-I-remember) | in-progress |
+| [16](16-mobile-polish.md) | Mobile polish (safe areas, touch, composer, PWA manifest) | done |
 
 Statuses: `planned` -> `in-progress` -> `done`.

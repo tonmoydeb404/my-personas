@@ -30,6 +30,19 @@ function ThemeKeyboardShortcut() {
   return null
 }
 
+/** The browser bar / status bar color per theme (matches the `wallpaper` token in each). */
+const THEME_COLORS = { light: '#e7eeee', dark: '#0b1313' } as const
+
+/** Keeps `<meta name="theme-color">` in step with the theme (a media-query pair cannot follow a manual choice). */
+function ThemeColorMeta() {
+  const { resolvedTheme } = useTheme()
+  useEffect(() => {
+    if (resolvedTheme !== 'light' && resolvedTheme !== 'dark') return
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[resolvedTheme])
+  }, [resolvedTheme])
+  return null
+}
+
 /**
  * App-wide theming (spec 13): a `dark` class on `<html>`, following the OS until the user picks one.
  * next-themes injects a pre-hydration script, so there is no flash of the wrong theme.
@@ -44,6 +57,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
       disableTransitionOnChange
     >
       <ThemeKeyboardShortcut />
+      <ThemeColorMeta />
       {children}
     </ThemeProvider>
   )
