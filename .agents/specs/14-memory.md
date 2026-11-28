@@ -1,6 +1,6 @@
 # 14 · Memory
 
-> Status: in-progress · Depends on: 00 (sections 9, 11, 13), 05, 08, 11 · Last updated: 2026-11-29
+> Status: done · Depends on: 00 (sections 9, 11, 13), 05, 08, 11 · Last updated: 2026-11-29
 
 ## Goal
 The persona should remember the user across chats: facts said once ("I moved to Berlin", "call me Tonmoy") persist, stay visible and editable, and are injected into every relevant conversation — while the user pays as little as possible for the background work.
@@ -39,13 +39,23 @@ The persona should remember the user across chats: facts said once ("I moved to 
 - **UI**: persona form gains a Memory model select (`Same as chat model` default + the connection/model picker from spec 08's addendum). Session details gains "What I remember": three groups, each row text + kind badge + pin / edit / delete.
 
 ## How it was built
-To be filled when done.
+- **`src/lib/memory/`** (pure): `types.ts` (scope/kind vocabularies with fallbacks), `extract.ts` (`buildExtractionMessages` + `parseMemoryOps` — fence-stripping, defensive field validation, 12-op cap, source-index→message-id mapping), `retrieve.ts` (keyword-overlap + importance + recency + pinned scoring, `MEMORY_TOP_K`, `renderMemoryLines`), `pass.ts` (`extractMemories`, one `generateText`, no retries).
+- **`src/data/memories/`**: `Memory` type, `planMemoryPass` (trigger/back-off/lock, cursor-aged-out skip, 40-message chunk), repository (`listMemories` per scope with `supersededBy is null`, `applyMemoryOps` with the `userEdited` double-guard, `touchMemories` at most 12 rows/hour each), queries + realtime invalidation of `memories` in `use-realtime-sync`.
+- **Personas**: `memoryModel` (JSON column, `null` = chat model) and `isolated` through the data layer; persona form gained a **Background model** picker (extracted the spec 08 model picker into a reusable `ModelPicker`) and an Isolated checkbox.
+- **`conversation.tsx`**: `memoryResolution` (memory model, falling back to chat), retrieval against the last user message on every reply, `touchMemories` fire-and-forget, `runMemoryPass` (lock → extract → apply → cursor, back-off ref on failure) after each reply and once on chat open; the summary pass moved onto the background model (spec 12 follow-up).
+- **`assembleContext`** gained `userMemories`/`personaMemories`/`chatMemories` line layers (stable-first order preserved); isolation stays caller-side.
+- **`session-details.tsx`** renders the new **What I remember** panel (`src/features/memory/remember-panel.tsx`): three tiers, edit/forget/pin, `edited` marker, isolated note.
+- **Chat deletion** (spec 13's flow) now deletes chat-scope memories too, and `deleteChatRows` was throttled to batches of 3 with 600 ms pauses after live 429s.
+- Tests: 22 new (ops parsing incl. fences/garbage/caps/source mapping, pass planning incl. back-off and lock, retrieval ranking, assemble memory layers); 68 total.
 
 ## Acceptance
-- Unit tests: ops parsing (fences, malformed, caps, source mapping), pass planning (trigger, back-off, lock), retrieval scoring and caps, `assembleContext` memory layers incl. `isolated`.
-- Mock-provider browser run: extraction produces a memory from a stated fact; memory appears in "What I remember"; a second chat with the same persona references it; user edit survives the next pass.
-- Live check with the owner's Groq key (cheap model as the memory model).
-- `npx tsc --noEmit`, `pnpm lint`, `pnpm test`, `npx vite build` pass.
+Verified 2026-11-29 (all live in the owner's Chrome against real Groq):
+- **Unit tests (68 total, 22 new)**; `npx tsc --noEmit`, `pnpm lint`, `pnpm test`, `npx vite build` pass.
+- **Extraction**: said "I just moved to Berlin last week, and I adopted a dog named Rex (beagle)" in Kaisen's chat; at 11 messages the pass fired on the background model (`openai/gpt-oss-20b`), the captured request matched `buildExtractionMessages` exactly, and the response's ops created two `user`-scope memories (source line cited correctly). Reasoning tokens stayed out of the parsed text.
+- **Display**: "What I remember" shows both memories under "About you" with kind badges and importance; session details also surfaced recorded usage (635 in · 35 out).
+- **Cross-chat retrieval**: a brand-new chat asked "what's my dog's name, and where do I live?"; the request's system prompt carried `What you remember about the user:` with both lines, and the reply answered "Rex." / "And you're in Berlin now."
+- **User edit wins**: editing the Berlin memory in the panel persisted ("Lives in Berlin (moved November 2026)") with the `edited` marker; the row is now invisible to future passes.
+- **Background model picker**: the persona form listed Groq's live models for the new slot; the extraction request used the chosen cheap model.
 
 ## Open questions / follow-ups
 - Tune trigger/back-off once real usage lands.

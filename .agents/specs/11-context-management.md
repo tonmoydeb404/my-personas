@@ -75,4 +75,4 @@ Verified 2026-11-29:
 ## Open questions / follow-ups
 - Tune the 6000-token input cap and thresholds once real `usage` lands (roadmap #9 adds the cost display that surfaces this). Groq's free-tier per-model TPM limit observed live is 8000 tokens, which makes the 6000 input cap a sensible default for it.
 - Prompt caching: verify prefix stability helps on OpenRouter/xAI once usage+cache tokens are visible.
-- Spec 12: add the `memoryModel` slot and move summarization onto it.
+- ~~Spec 12: add the `memoryModel` slot and move summarization onto it.~~ Done in spec 14.
