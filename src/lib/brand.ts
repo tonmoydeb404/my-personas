@@ -1,3 +1,4 @@
+/** Product name. Placeholder: change here and it updates everywhere. */
 export const APP_NAME = 'Personas'
 export const TAGLINE = 'Text anyone you can describe.'
 

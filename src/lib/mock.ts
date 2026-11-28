@@ -1,3 +1,8 @@
+/**
+ * TEMPORARY in-memory data used while the UI is built before the backend.
+ * Replaced by Appwrite tables in spec 04 / 06. Do not add new consumers.
+ */
+
 export type Tint = 'teal' | 'violet' | 'blush' | 'sand'
 
 export type Message = {

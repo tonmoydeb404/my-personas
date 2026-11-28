@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { EmptyPane } from '#/components/empty-pane'
+import { EmptyPane } from '#/components'
 
 export const Route = createFileRoute('/app/$personaId/')({
   component: () => (

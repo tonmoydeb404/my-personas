@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PersonaList } from '#/components/persona-list'
-import { EmptyPane } from '#/components/empty-pane'
+import { EmptyPane } from '#/components'
+import { PersonaList } from '#/features/personas'
 
 export const Route = createFileRoute('/app/')({ component: AppHome })
 

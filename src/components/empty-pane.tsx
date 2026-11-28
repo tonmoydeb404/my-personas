@@ -1,5 +1,6 @@
 import { SparkMark } from './icons'
 
+/** Desktop-only placeholder shown in the chat area when nothing is selected. */
 export function EmptyPane({ title, body }: { title: string; body: string }) {
   return (
     <section className="wallpaper hidden min-w-0 flex-1 flex-col items-center justify-center gap-4 px-6 md:flex">

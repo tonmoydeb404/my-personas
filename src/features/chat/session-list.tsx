@@ -1,10 +1,20 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { Avatar } from './avatar'
-import { ChevronLeftIcon, MoreIcon, PlusSquareIcon, SearchIcon } from './icons'
-import { newSession } from '#/lib/mock'
-import type { Persona } from '#/lib/mock'
+import {
+  Avatar,
+  ChevronLeftIcon,
+  MoreIcon,
+  PlusSquareIcon,
+  SearchIcon,
+} from '#/components'
+import { newSession } from '#/lib'
+import type { Persona } from '#/lib'
 
+/**
+ * The chats a user has had with one persona (second column on desktop,
+ * second screen on mobile). Hidden on mobile while a chat is open.
+ * "New chat" creates a session and navigates straight to it.
+ */
 export function SessionList({ persona }: { persona: Persona }) {
   const [query, setQuery] = useState('')
   const { chatId } = useParams({ strict: false })

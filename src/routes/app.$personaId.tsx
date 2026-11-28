@@ -1,6 +1,6 @@
 import { Outlet, createFileRoute, notFound } from '@tanstack/react-router'
-import { SessionList } from '#/components/session-list'
-import { getPersona } from '#/lib/mock'
+import { SessionList } from '#/features/chat'
+import { getPersona } from '#/lib'
 
 export const Route = createFileRoute('/app/$personaId')({
   loader: ({ params }) => {

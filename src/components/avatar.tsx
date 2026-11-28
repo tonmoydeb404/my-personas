@@ -1,5 +1,6 @@
-import type { Tint } from '#/lib/mock'
+import type { Tint } from '#/lib'
 
+/** Background and text colors per persona tint. */
 const tints: Record<Tint, string> = {
   teal: 'bg-accent text-[#f4fbfa]',
   violet: 'bg-[#e2e0f4] text-[#4b4880]',
@@ -7,6 +8,11 @@ const tints: Record<Tint, string> = {
   sand: 'bg-[#f0e4d2] text-[#8a6b3d]',
 }
 
+/**
+ * Round initial avatar. Personas have no uploaded image yet, so the tint
+ * (not a photo) is what tells them apart. Leading titles ("Coach", "Chef")
+ * are skipped when picking the initial.
+ */
 export function Avatar({
   name,
   tint,

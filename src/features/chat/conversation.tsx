@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Avatar } from './avatar'
 import {
+  Avatar,
   AttachIcon,
   ChevronLeftIcon,
   CloseIcon,
@@ -12,8 +12,8 @@ import {
   MoreIcon,
   SendIcon,
   SmileIcon,
-} from './icons'
-import type { Message, Persona, Session } from '#/lib/mock'
+} from '#/components'
+import type { Message, Persona, Session } from '#/lib'
 
 const now = () =>
   new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -26,6 +26,13 @@ const cannedReply = (persona: Persona) => [
   'This is a mock reply, so connect a provider key and I’ll answer for real.',
 ]
 
+/**
+ * One chat session: header, message thread and composer.
+ *
+ * NOTE: replies are currently canned (see `cannedReply`) and state is local.
+ * Spec 05 replaces this with the real send pipeline (docs: send pipeline in
+ * .agents/specs/00-architecture.md, section 8).
+ */
 export function Conversation({
   persona,
   session,
@@ -185,6 +192,11 @@ export function Conversation({
   )
 }
 
+/**
+ * A single message bubble. `first` marks the first bubble of a run from the
+ * same sender, which gets the pointed corner and extra top spacing.
+ * Messages starting with a slash command (e.g. "/plan") highlight the command.
+ */
 export function Bubble({ msg, first }: { msg: Message; first: boolean }) {
   const out = msg.role === 'user'
   const slash = out ? /^(\/\w+)(\s.*)?$/s.exec(msg.text) : null
