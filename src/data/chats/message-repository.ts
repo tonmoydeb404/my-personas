@@ -1,0 +1,82 @@
+import { ID, Query } from 'appwrite'
+import type { Models } from 'appwrite'
+import { appwriteConfig, ownerPermissions, TABLES, tablesDB } from '#/lib/appwrite'
+import { touchChat } from './chat-repository'
+import { CHAT_TITLE_MAX, DEFAULT_CHAT_TITLE, PREVIEW_MAX } from './chat'
+import type { Chat } from './chat'
+import { decodeParts, encodeParts } from './message'
+import type { Message, MessageRole } from './message'
+
+type MessageRow = Models.Row & {
+  userId: string
+  chatId: string
+  personaId: string
+  role: MessageRole
+  parts: string
+  status?: 'sending' | 'sent' | 'failed'
+}
+
+const { databaseId } = appwriteConfig
+
+/** How many of a chat's latest messages are loaded (spec 05 follow-up: load earlier). */
+const MESSAGE_PAGE = 200
+
+function toMessage(row: MessageRow): Message {
+  return {
+    id: row.$id,
+    chatId: row.chatId,
+    role: row.role,
+    text: decodeParts(row.parts),
+    createdAt: row.$createdAt,
+  }
+}
+
+/**
+ * The latest messages of a chat, oldest first.
+ * Queried newest-first so the cap keeps the most recent ones, then reversed.
+ */
+export async function listMessages(chatId: string): Promise<Array<Message>> {
+  const result = await tablesDB.listRows<MessageRow>({
+    databaseId,
+    tableId: TABLES.messages,
+    queries: [Query.equal('chatId', chatId), Query.orderDesc('$createdAt'), Query.limit(MESSAGE_PAGE)],
+  })
+  return result.rows.map(toMessage).reverse()
+}
+
+/**
+ * Stores a message and updates the chat's preview and timestamp.
+ * A chat that still has the default title is renamed after its first user message.
+ */
+export async function appendMessage(params: {
+  userId: string
+  chat: Chat
+  role: MessageRole
+  text: string
+}): Promise<Message> {
+  const { userId, chat, role, text } = params
+  const row = await tablesDB.createRow<MessageRow>({
+    databaseId,
+    tableId: TABLES.messages,
+    rowId: ID.unique(),
+    data: {
+      userId,
+      chatId: chat.id,
+      personaId: chat.personaId,
+      role,
+      parts: encodeParts(text),
+      status: 'sent',
+    },
+    permissions: ownerPermissions(userId),
+  })
+
+  const flat = text.replace(/\s+/g, ' ').trim()
+  await touchChat(chat.id, {
+    lastMessagePreview: flat.slice(0, PREVIEW_MAX),
+    lastMessageAt: row.$createdAt,
+    ...(role === 'user' && chat.title === DEFAULT_CHAT_TITLE
+      ? { title: flat.slice(0, CHAT_TITLE_MAX) || DEFAULT_CHAT_TITLE }
+      : {}),
+  })
+  return toMessage(row)
+}
