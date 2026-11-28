@@ -179,7 +179,7 @@ The user can change the chat model at any time, from a model switcher in the cha
 
 `lib/providers/` maps a provider id to an AI SDK model factory and a capability record (`chat`, `embeddings`, `browserCors`, `toolCalling`, `contextWindow` per model where known).
 
-**Launch set:** OpenRouter, xAI (Grok), and Azure AI Foundry. Anthropic, OpenAI, Groq and GLM come later through the same registry, using the AI SDK's OpenAI-compatible provider where possible.
+**Launch set:** OpenRouter, xAI (Grok), Groq (official `@ai-sdk/groq`, spec 12), and Azure AI Foundry. Anthropic, OpenAI and GLM come later through the same registry, using the AI SDK's OpenAI-compatible provider where possible.
 
 ### Embeddings
 
@@ -194,7 +194,7 @@ Because the in-browser option works for every user with zero setup, it is the **
 Vectors from different models are not comparable. Each memory stores its `embeddingModel`; changing the setting triggers a background re-embed of that user's memories.
 
 **Verify before building**
-- Which launch providers allow **direct browser requests (CORS)**. Verified 2026-11-28 (spec 06): OpenRouter and xAI do, tested from the owner's Chrome. Azure AI Foundry is still unverified because endpoints are per resource. Some need special headers, and Azure may need CORS configured on the resource. A provider that blocks browsers cannot work in a client-only design.
+- Which launch providers allow **direct browser requests (CORS)**. Verified 2026-11-28 (spec 06): OpenRouter and xAI do, tested from the owner's Chrome. Groq does (spec 12, 2026-11-29: preflight answers `access-control-allow-origin: *`). Azure AI Foundry is still unverified because endpoints are per resource. Some need special headers, and Azure may need CORS configured on the resource. A provider that blocks browsers cannot work in a client-only design.
 - Current AI SDK package names and whether it offers a clean client-side (non-HTTP) transport. The plan is to call `streamText` directly in `lib/chat/send.ts` and manage state ourselves, instead of `useChat` against an API route.
 - Whether OpenRouter and xAI expose embeddings.
 

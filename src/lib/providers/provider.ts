@@ -1,5 +1,5 @@
 /** Identifies a kind of AI service. Defined in code (architecture section 7). */
-export type ProviderId = 'openrouter' | 'xai' | 'azure' | 'openai-compatible'
+export type ProviderId = 'openrouter' | 'xai' | 'groq' | 'azure' | 'openai-compatible'
 
 /** How a provider authenticates and what the settings form must collect. */
 export type ProviderDefinition = {

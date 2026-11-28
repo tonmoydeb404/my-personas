@@ -23,5 +23,6 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [08](08-streaming-chat.md) | Streaming chat with real model replies | done (live-provider check pending) |
 | [09](09-settings-pages.md) | Settings as multiple pages | done |
 | [10](10-shadcn-adoption.md) | Adopt shadcn/ui components, restyled to Cirrune | done |
+| [12](12-groq-provider.md) | Groq provider (official `@ai-sdk/groq`) | done |
 
 Statuses: `planned` -> `in-progress` -> `done`.

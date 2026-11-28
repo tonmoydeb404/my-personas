@@ -1,7 +1,7 @@
 import type { ProviderDefinition, ProviderId } from './provider'
 
 /**
- * The providers users can connect. Launch set: OpenRouter, xAI, Azure AI Foundry,
+ * The providers users can connect. OpenRouter, xAI, Groq and Azure AI Foundry,
  * plus any OpenAI-compatible endpoint. The chat spec adds AI SDK model factories to these.
  */
 export const PROVIDERS: Record<ProviderId, ProviderDefinition> = {
@@ -18,6 +18,14 @@ export const PROVIDERS: Record<ProviderId, ProviderDefinition> = {
     name: 'xAI (Grok)',
     keyHelp: 'Create a key in the xAI console.',
     baseUrl: 'https://api.x.ai/v1',
+    authHeader: 'authorization',
+    canCheckKey: true,
+  },
+  groq: {
+    id: 'groq',
+    name: 'Groq',
+    keyHelp: 'Create a key at console.groq.com/keys.',
+    baseUrl: 'https://api.groq.com/openai/v1',
     authHeader: 'authorization',
     canCheckKey: true,
   },
