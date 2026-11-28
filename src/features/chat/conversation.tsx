@@ -110,9 +110,9 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
           </span>
           <p className="min-w-0 truncate text-base text-ink-2">
             Add your own API key to chat for real.{' '}
-            <a href="#providers" className="font-semibold text-accent-ink hover:underline">
+            <Link to="/app/settings" className="font-semibold text-accent-ink hover:underline">
               Set up a provider
-            </a>
+            </Link>
           </p>
           <button
             aria-label="Dismiss"

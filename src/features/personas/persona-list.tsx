@@ -5,6 +5,7 @@ import {
   ChevronDownIcon,
   PlusSquareIcon,
   SearchIcon,
+  SettingsIcon,
   SignOutIcon,
 } from '#/components'
 import { useSignOut } from '#/features/auth'
@@ -66,9 +67,12 @@ export function PersonaList() {
     >
       <header className="flex h-[67px] shrink-0 items-center pr-[23px] pl-[21px]">
         <h1 className="m-0 text-[23px] font-bold tracking-[-0.018em] text-accent">Personas</h1>
-        <div className="ml-auto flex items-center gap-[25px]">
+        <div className="ml-auto flex items-center gap-[18px]">
           <Link to="/app/personas/new" aria-label="New persona" className={iconBtn}>
             <PlusSquareIcon />
+          </Link>
+          <Link to="/app/settings" aria-label="Settings" className={iconBtn}>
+            <SettingsIcon />
           </Link>
           <button onClick={() => void signOut()} aria-label="Sign out" className={iconBtn}>
             <SignOutIcon />

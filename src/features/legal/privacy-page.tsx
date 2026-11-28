@@ -52,9 +52,15 @@ export function PrivacyPage() {
           and bills your account directly. We recommend reading their policies before you chat.
         </p>
         <p>
-          Your API key is used only to make requests to your chosen provider. Never share a key
-          that you aren’t comfortable using with this app, and revoke it with your provider at any
-          time.
+          Your API key is encrypted in your browser with a passphrase that only you know,
+          and only the encrypted version is stored. We can’t read it, and we can’t recover it if you
+          lose access to both. It is decrypted in your browser only when you unlock your vault, and
+          used only to make requests to your chosen provider. You can delete a key, or reset your
+          vault, at any time, and revoke the key with your provider.
+        </p>
+        <p>
+          Your personas, chats and memories are not encrypted this way. They are stored as readable
+          text so they can sync and be searched.
         </p>
       </section>
 

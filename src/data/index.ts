@@ -3,6 +3,9 @@
  * Import from '#/data'. Depends on `lib` only (see .agents/conventions.md).
  */
 export * from './chats'
+export * from './connections'
 export * from './personas'
+export * from './profile'
 export * from './session'
 export * from './sync'
+export * from './vault'

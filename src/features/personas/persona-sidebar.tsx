@@ -76,9 +76,9 @@ export function PersonaSidebar({ userName }: { userName: string }) {
         )}
       </ul>
 
-      <button className={`${toolBtn} mt-2`} aria-label="Settings">
+      <Link to="/app/settings" className={`${toolBtn} mt-2`} aria-label="Settings" title="Settings">
         <SettingsIcon size={22} />
-      </button>
+      </Link>
       <button onClick={() => void signOut()} className={toolBtn} aria-label="Sign out" title="Sign out">
         <SignOutIcon />
       </button>
