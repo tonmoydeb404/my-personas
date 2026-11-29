@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TEXTING_RULES } from './context'
+import { CONTEXT_RULES, TEXTING_RULES } from './context'
 import { assembleContext } from './assemble'
 import { buildExtractionMessages, parseMemoryOps } from '../memory/extract'
 import { assistantVoiceIssues } from './voice'
@@ -85,5 +85,39 @@ describe('eval: replies stay in the texting voice (assistant-voice detector)', (
     expect(assistantVoiceIssues('this is **important**')).toContain('bold')
     expect(assistantVoiceIssues('As an AI, I cannot help with that.')).toContain('ai-self-reference')
     expect(assistantVoiceIssues("I'm an AI language model and can't assist with that request")).toContain('ai-self-reference')
+  })
+})
+
+describe('eval: replies answer instead of recapping (spec 31)', () => {
+  it('flags openers that restate the user or narrate the situation', () => {
+    expect(assistantVoiceIssues("So you're saying the deadline moved. Got it.")).toContain('recap-opener')
+    expect(assistantVoiceIssues('It sounds like things have been stressful lately.')).toContain('recap-opener')
+    expect(assistantVoiceIssues('Just to clarify, you need the report by Friday.')).toContain('recap-opener')
+    expect(assistantVoiceIssues('To summarise where we are: you moved to Berlin.')).toContain('recap-opener')
+    expect(assistantVoiceIssues('If I understand correctly, you want out of the contract.')).toContain('recap-opener')
+    expect(assistantVoiceIssues('I understand why that upset you.')).toContain('recap-opener')
+  })
+
+  it('lets direct answers, empathy and memory callbacks through', () => {
+    expect(assistantVoiceIssues('ugh, that deadline is brutal. want help splitting the work?')).toEqual([])
+    expect(assistantVoiceIssues('sounds rough 😔')).toEqual([])
+    expect(assistantVoiceIssues('how did the interview go?')).toEqual([])
+  })
+
+  it('the prompt itself bans recapping and frames remembered context as known', () => {
+    expect(TEXTING_RULES).toContain('Never repeat, rephrase or describe back')
+    expect(TEXTING_RULES).toContain('Skip recaps and situation summaries')
+    expect(CONTEXT_RULES).toContain('never recite, quote or narrate')
+
+    // The framing sits between the rules and the memory blocks, in the stable layer order.
+    const { system } = assembleContext({
+      personaCard: 'You are Kai.',
+      history: [{ role: 'user', text: 'hey' }],
+      userMemories: ['- (fact) Lives in Berlin'],
+      contextWindow: 8192,
+    })
+    expect(system).toContain(CONTEXT_RULES)
+    expect(system.indexOf(TEXTING_RULES)).toBeLessThan(system.indexOf(CONTEXT_RULES))
+    expect(system.indexOf(CONTEXT_RULES)).toBeLessThan(system.indexOf('What you remember about the user'))
   })
 })

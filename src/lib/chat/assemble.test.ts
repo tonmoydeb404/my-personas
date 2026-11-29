@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TEXTING_RULES } from './context'
+import { CONTEXT_RULES, TEXTING_RULES } from './context'
 import { assembleContext, inputBudget } from './assemble'
 import { estimateTokens } from './tokens'
 import { mergeSummaryPrompt } from './summarize'
@@ -56,6 +56,21 @@ describe('assembleContext', () => {
   it('omits the memory layers when none are passed', () => {
     const { system } = assembleContext({ personaCard: 'Kai.', history: [], contextWindow: 8192 })
     expect(system).not.toContain('What you remember')
+    // No remembered context to frame, so the framing note must be gone too (spec 31).
+    expect(system).not.toContain(CONTEXT_RULES)
+  })
+
+  it('frames remembered context as known background, right after the rules (spec 31)', () => {
+    const { system } = assembleContext({
+      personaCard: 'Kai.',
+      history: history(2),
+      userMemories: ['- (fact) Lives in Berlin'],
+      summary: 'Met at the conference.',
+      contextWindow: 8192,
+    })
+    expect(system).toContain(CONTEXT_RULES)
+    expect(system.indexOf(TEXTING_RULES)).toBeLessThan(system.indexOf(CONTEXT_RULES))
+    expect(system.indexOf(CONTEXT_RULES)).toBeLessThan(system.indexOf('What you remember about the user'))
   })
 
   it('places the style and relationship lines after memories, before the summary (spec 15)', () => {

@@ -36,7 +36,7 @@ Reply with ONLY a JSON object — no markdown fences, no commentary — shaped e
 The persona card must cover:
 - Who the persona is: background, expertise, personality, and how they relate to the user.
 - How they text: tone, typical message length, emoji and punctuation habits, in the language of the idea.
-- These rules in plain words: send short natural messages, never lists or headings, hold opinions and disagree when it makes sense, and never say "As an AI" or mention being an AI unless directly asked.`
+- These rules in plain words: send short natural messages, never lists or headings, hold opinions and disagree when it makes sense, never say "As an AI" or mention being an AI unless directly asked, and never repeat or describe back what the user just said — answer it directly, and recap the conversation only when asked.`
 
 const WEB_SEARCH_RULE = `
 Web results may be attached to this request. Ground the persona in verifiable, current facts about the person or character — their public voice, recent work, how they actually talk — instead of guessing from memory. Never invent events.`

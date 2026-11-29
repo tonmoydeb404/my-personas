@@ -1,5 +1,5 @@
 import type { ModelMessage } from 'ai'
-import { clockLine, TEXTING_RULES, toModelMessages } from './context'
+import { clockLine, CONTEXT_RULES, TEXTING_RULES, toModelMessages } from './context'
 import type { HistoryMessage } from './context'
 import { estimateTokens, MESSAGE_TOKEN_OVERHEAD } from './tokens'
 
@@ -26,8 +26,9 @@ export type AssembledContext = {
 
 /**
  * Builds one request's context (architecture section 9, spec 11). Layers go stable first so
- * provider prompt caching can reuse the prefix: persona card, texting rules, retrieved memories
- * (user tier first, then persona, then chat; spec 14), the rolling summary, and the clock last.
+ * provider prompt caching can reuse the prefix: persona card, texting rules, the context-framing
+ * note (spec 31, only when remembered context follows), retrieved memories (user tier first,
+ * then persona, then chat; spec 14), the rolling summary, and the clock last.
  * Recent turns fill what is left of the budget, oldest dropped first; the persona card, rules,
  * memories, summary are never dropped. Callers pass memory lines pre-ranked and capped, and
  * pass nothing for the user tier when the persona `isolated`.
@@ -54,9 +55,17 @@ export function assembleContext(params: {
   const summary = params.summary?.trim()
   const memoryBlock = (title: string, lines: ReadonlyArray<string> | undefined) =>
     lines && lines.length > 0 ? `${title}:\n${lines.join('\n')}` : ''
+  // The framing rides only when there is something to frame; when present it always occupies
+  // the same slot (after the rules, before the memories), so provider prompt caching is unaffected.
+  const hasFramedContext =
+    (params.userMemories?.length ?? 0) > 0 ||
+    (params.personaMemories?.length ?? 0) > 0 ||
+    (params.chatMemories?.length ?? 0) > 0 ||
+    Boolean(summary)
   const system = [
     params.personaCard.trim(),
     TEXTING_RULES,
+    hasFramedContext ? CONTEXT_RULES : '',
     memoryBlock('What you remember about the user', params.userMemories),
     memoryBlock('What you remember about this person and your history together', params.personaMemories),
     memoryBlock('What you remember about this conversation', params.chatMemories),
