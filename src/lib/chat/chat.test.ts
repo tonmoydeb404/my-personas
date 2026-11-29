@@ -2,7 +2,7 @@ import { APICallError } from 'ai'
 import { describe, expect, it } from 'vitest'
 import { createBubbleSplitter } from './bubbles'
 import { describeChatError } from './errors'
-import { typingDelayMs } from './typing-delay'
+import { readDelayMs, typingDelayMs } from './typing-delay'
 
 describe('createBubbleSplitter', () => {
   it('only completes a bubble once the blank line after it has arrived', () => {
@@ -48,6 +48,15 @@ describe('typingDelayMs', () => {
     expect(typingDelayMs('')).toBe(600)
     expect(typingDelayMs('hi')).toBeGreaterThan(typingDelayMs(''))
     expect(typingDelayMs('x'.repeat(10_000))).toBe(3500)
+  })
+})
+
+describe('readDelayMs', () => {
+  it('reads longer messages longer, within limits (spec 35)', () => {
+    expect(readDelayMs('')).toBe(500)
+    expect(readDelayMs('ok')).toBe(524)
+    expect(readDelayMs('x'.repeat(1000))).toBe(2500)
+    expect(readDelayMs('a short line')).toBeLessThan(typingDelayMs('x'.repeat(200)))
   })
 })
 

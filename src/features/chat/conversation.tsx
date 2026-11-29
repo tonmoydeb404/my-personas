@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   CheckCheckIcon,
+  CheckIcon,
   ChevronLeftIcon,
   CopyIcon,
   CornerUpLeftIcon,
@@ -70,7 +71,7 @@ import {
 } from '#/data'
 import type { Chat, ChatModelResolution, Memory, Message as ChatMessage, Persona } from '#/data'
 import { formatDayLabel, formatMessageTime } from '#/lib'
-import { assembleContext, describeChatError, streamBubbles, summarizeChat, typingDelayMs } from '#/lib/chat'
+import { assembleContext, describeChatError, readDelayMs, streamBubbles, summarizeChat, typingDelayMs } from '#/lib/chat'
 import type { ChatError } from '#/lib/chat'
 import {
   embedderLoaded,
@@ -107,6 +108,13 @@ const wait = (ms: number, signal: AbortSignal) =>
     }
     signal.addEventListener('abort', onAbort, { once: true })
   })
+
+/**
+ * Pacing delays (reading beat, typing delay) collapse to zero under reduced motion
+ * (architecture section 10, spec 35): bubbles then appear as soon as they stream.
+ */
+const pacingDelay = (ms: number) =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms
 
 /**
  * Hands the scroller primitive's controls up to Conversation, which renders the provider itself
@@ -155,7 +163,12 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
   const memoryResolution: ChatModelResolution = persona.memoryModel
     ? resolveChatModel(persona.memoryModel, connections)
     : resolution
-  const [typing, setTyping] = useState(false)
+  // Typing indicator ownership (spec 35): the sequence number of the reply that turned it on,
+  // so an aborted reply's cleanup cannot hide the indicator of the reply that replaced it.
+  const [typingSeq, setTypingSeq] = useState<number | null>(null)
+  const typing = typingSeq !== null
+  const replySeqRef = useRef(0)
+  const inflightRef = useRef<Promise<void> | null>(null)
   const [draft, setDraft] = useState('')
   const [sendFailed, setSendFailed] = useState(false)
   const [replyError, setReplyError] = useState<ChatError | null>(null)
@@ -370,7 +383,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
    * Asks the persona's model to answer `history` and shows the reply bubble by bubble.
    * `lateByMs` is set on the proactivity path (spec 19) so the clock layer can say how late.
    */
-  const generateReply = async (history: Array<ChatMessage>, options: { lateByMs?: number } = {}) => {
+  const runReply = async (history: Array<ChatMessage>, options: { lateByMs?: number } = {}) => {
     if (resolution.status !== 'ready') return
     const { connection, modelId } = resolution
     // Name the connection the way the user did in Settings, so errors are clear when they have several.
@@ -378,7 +391,14 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
     const controller = new AbortController()
     abortRef.current = controller
     setReplyError(null)
-    setTyping(true)
+    // Presence beats (spec 35): the request starts now, but the indicator waits a reading beat
+    // scaled to the user's message; abort cancels the beat along with everything else.
+    const seq = ++replySeqRef.current
+    const latestUserText = [...history].reverse().find((m) => m.role === 'user')?.text ?? ''
+    void wait(pacingDelay(readDelayMs(latestUserText)), controller.signal)
+      .then(() => setTypingSeq(seq))
+      .catch(() => {})
+    let cutShort = false
     const appended: Array<ChatMessage> = []
     try {
       const apiKey = await readApiKey(connection)
@@ -429,7 +449,9 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
         signal: controller.signal,
         temperature: persona.temperature ?? undefined,
       })) {
-        await wait(typingDelayMs(bubble.text), controller.signal)
+        // A bubble is always preceded by the indicator, even when it beat the reading delay.
+        setTypingSeq(seq)
+        await wait(pacingDelay(typingDelayMs(bubble.text)), controller.signal)
         const stored = await append.mutateAsync({
           role: 'assistant',
           text: bubble.text,
@@ -447,24 +469,40 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
       const described = describeChatError(error, providerName)
       if (described.kind !== 'aborted') setReplyError(described)
     } finally {
+      cutShort = controller.signal.aborted
+      // Ends a reading beat still pending (a reply that failed or finished fast), so it cannot
+      // switch the indicator back on after this cleanup.
+      controller.abort()
       if (abortRef.current === controller) abortRef.current = null
-      setTyping(false)
+      setTypingSeq((current) => (current === seq ? null : current))
     }
-    // Only when the reply landed: the background passes read the thread as it now stands.
-    if (appended.length > 0) {
+    // Only when the reply landed and was not cut short (spec 35: the reply that replaced it
+    // covers the whole thread): the background passes read the thread as it now stands.
+    if (appended.length > 0 && !cutShort) {
       const thread = [...history, ...appended]
       await runSummaryPass(thread).catch(() => {})
       await runMemoryPass(thread).catch(() => {})
     }
   }
 
+  /** Runs a reply and remembers its promise, so `send` can wait for an aborted one to settle (spec 35). */
+  const generateReply = (history: Array<ChatMessage>, options: { lateByMs?: number } = {}) => {
+    const run = runReply(history, options)
+    inflightRef.current = run
+    return run
+  }
+
   const send = async () => {
     const text = draft.trim()
-    if (!text || typing || append.isPending || !canReply) return
+    if (!text || append.isPending || !canReply) return
     setDraft('')
     setSendFailed(false)
     const quoted = replyTo?.id
     setReplyTo(null)
+    // Double-texting (spec 35): a message sent mid-reply cuts that reply short at its current
+    // bubble; the new reply then answers the whole thread, bubbles already shown included.
+    abortRef.current?.abort()
+    await inflightRef.current
     let userMessage: ChatMessage
     try {
       userMessage = await append.mutateAsync({ role: 'user', text, replyToId: quoted })
@@ -479,6 +517,16 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
     // bubbles that follow stay pinned too.
     scrollerRef.current?.scrollToEnd()
     await generateReply([...messages, userMessage])
+  }
+
+  // Read ticks (spec 35): a user message is read once the persona answered after it, or is
+  // reading/typing right now; until then it shows as delivered.
+  let lastAssistantIndex = -1
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role === 'assistant') {
+      lastAssistantIndex = i
+      break
+    }
   }
 
   return (
@@ -659,7 +707,12 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                                     </span>
                                     <span className="ml-2 inline-flex items-center gap-1 align-[-2px] text-xs whitespace-nowrap text-muted-foreground">
                                       {formatMessageTime(msg.createdAt)}
-                                      {out && <CheckCheckIcon className="size-4 text-read" aria-hidden="true" />}
+                                      {out &&
+                                        (i < lastAssistantIndex || typing ? (
+                                          <CheckCheckIcon className="size-4 text-read" aria-hidden="true" />
+                                        ) : (
+                                          <CheckIcon className="size-4" aria-hidden="true" />
+                                        ))}
                                     </span>
                                     {cost && (
                                       <span className="mt-1 block text-[11px] whitespace-nowrap text-muted-foreground">

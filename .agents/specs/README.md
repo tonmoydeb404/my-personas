@@ -46,6 +46,7 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [31](31-no-recap-prompting.md)              | No-recap prompting (replies stop describing the situation) | done                               |
 | [33](33-human-feel-prompt-audit.md)         | Human-feel prompt audit (repeat-yourself fix, gaps, plan)  | done (live check pending)          |
 | [34](34-persona-temperature.md)             | Persona temperature (variety knob)                         | done (browser check pending)       |
+| [35](35-presence-beats.md)                  | Presence beats (read delay, read ticks, double-texting)    | done (browser check pending)       |
 | [32](32-voice-samples.md)                    | Voice samples (3–5 example exchanges anchor the voice)    | done (browser check pending)       |
 
 Statuses: `planned` -> `in-progress` -> `done`.
