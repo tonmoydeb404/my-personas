@@ -12,6 +12,8 @@ export const PROVIDERS: Record<ProviderId, ProviderDefinition> = {
     baseUrl: 'https://openrouter.ai/api/v1',
     authHeader: 'authorization',
     canCheckKey: true,
+    // Web plugin on chat requests (spec 20, Verify).
+    webSearch: true,
   },
   xai: {
     id: 'xai',
@@ -20,6 +22,8 @@ export const PROVIDERS: Record<ProviderId, ProviderDefinition> = {
     baseUrl: 'https://api.x.ai/v1',
     authHeader: 'authorization',
     canCheckKey: true,
+    // Live Search via `search_parameters` on chat requests (spec 20, Verify).
+    webSearch: true,
   },
   groq: {
     id: 'groq',

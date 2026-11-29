@@ -35,6 +35,8 @@ import {
 } from '#/data'
 import type { Connection, Persona } from '#/data'
 import { PROVIDERS } from '#/lib/providers'
+import type { PersonaDraft } from '#/lib/personas'
+import { PersonaGenerator } from './persona-generator'
 
 /** Select values must be non-empty strings; these stand for "no model" and "type my own". */
 const NO_MODEL = '__none__'
@@ -51,10 +53,13 @@ export function PersonaFields({
   persona,
   onSaved,
   className,
+  drafting,
 }: {
   persona?: Persona
   onSaved?: (saved: Persona) => void
   className?: string
+  /** Shows the "Draft with AI" section (spec 20); only the create page passes it. */
+  drafting?: boolean
 }) {
   const navigate = useNavigate()
   const create = useCreatePersona()
@@ -62,21 +67,47 @@ export function PersonaFields({
   const id = useId()
   const [name, setName] = useState(persona?.name ?? '')
   const [tagline, setTagline] = useState(persona?.tagline ?? '')
-  const [systemPrompt, setSystemPrompt] = useState(persona?.systemPrompt ?? DEFAULT_PERSONA_PROMPT)
+  const [systemPrompt, setSystemPrompt] = useState(
+    persona?.systemPrompt ?? DEFAULT_PERSONA_PROMPT,
+  )
   const { data: connections = [] } = useConnections()
-  const [connectionId, setConnectionId] = useState(persona?.chatModel?.connectionId ?? '')
+  const [connectionId, setConnectionId] = useState(
+    persona?.chatModel?.connectionId ?? '',
+  )
   const [modelId, setModelId] = useState(persona?.chatModel?.modelId ?? '')
-  const [memoryConnectionId, setMemoryConnectionId] = useState(persona?.memoryModel?.connectionId ?? '')
-  const [memoryModelId, setMemoryModelId] = useState(persona?.memoryModel?.modelId ?? '')
-  const [embeddingConnectionId, setEmbeddingConnectionId] = useState(persona?.embeddingModel?.connectionId ?? '')
-  const [embeddingModelId, setEmbeddingModelId] = useState(persona?.embeddingModel?.modelId ?? '')
+  const [memoryConnectionId, setMemoryConnectionId] = useState(
+    persona?.memoryModel?.connectionId ?? '',
+  )
+  const [memoryModelId, setMemoryModelId] = useState(
+    persona?.memoryModel?.modelId ?? '',
+  )
+  const [embeddingConnectionId, setEmbeddingConnectionId] = useState(
+    persona?.embeddingModel?.connectionId ?? '',
+  )
+  const [embeddingModelId, setEmbeddingModelId] = useState(
+    persona?.embeddingModel?.modelId ?? '',
+  )
   const [isolated, setIsolated] = useState(persona?.isolated ?? false)
   const [error, setError] = useState<string | null>(null)
   // Fall back to the first connection when none is chosen yet (or the chosen one was deleted).
-  const activeConnection = connections.find((c) => c.id === connectionId) ?? connections.at(0)
-  const memoryActiveConnection = connections.find((c) => c.id === memoryConnectionId) ?? connections.at(0)
-  const embeddingActiveConnection = connections.find((c) => c.id === embeddingConnectionId) ?? connections.at(0)
+  const activeConnection =
+    connections.find((c) => c.id === connectionId) ?? connections.at(0)
+  const memoryActiveConnection =
+    connections.find((c) => c.id === memoryConnectionId) ?? connections.at(0)
+  const embeddingActiveConnection =
+    connections.find((c) => c.id === embeddingConnectionId) ?? connections.at(0)
   const saving = create.isPending || update.isPending
+
+  // True when any drafted field holds content, so a new draft asks before overwriting (spec 20).
+  const fieldsTouched =
+    name.trim() !== '' ||
+    tagline.trim() !== '' ||
+    systemPrompt !== DEFAULT_PERSONA_PROMPT
+  const applyDraft = (draft: PersonaDraft) => {
+    setName(draft.name)
+    setTagline(draft.tagline)
+    setSystemPrompt(draft.systemPrompt)
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -85,23 +116,37 @@ export function PersonaFields({
       name: name.trim(),
       tagline: tagline.trim(),
       systemPrompt: systemPrompt.trim(),
-      chatModel: activeConnection && trimmedModel ? { connectionId: activeConnection.id, modelId: trimmedModel } : null,
+      chatModel:
+        activeConnection && trimmedModel
+          ? { connectionId: activeConnection.id, modelId: trimmedModel }
+          : null,
       // An empty background model means "same as the chat model" (spec 14).
-      memoryModel: memoryActiveConnection && memoryModelId.trim()
-        ? { connectionId: memoryActiveConnection.id, modelId: memoryModelId.trim() }
-        : null,
+      memoryModel:
+        memoryActiveConnection && memoryModelId.trim()
+          ? {
+              connectionId: memoryActiveConnection.id,
+              modelId: memoryModelId.trim(),
+            }
+          : null,
       // An empty embedding model means the in-browser embedder (spec 18).
-      embeddingModel: embeddingActiveConnection && embeddingModelId.trim()
-        ? { connectionId: embeddingActiveConnection.id, modelId: embeddingModelId.trim() }
-        : null,
+      embeddingModel:
+        embeddingActiveConnection && embeddingModelId.trim()
+          ? {
+              connectionId: embeddingActiveConnection.id,
+              modelId: embeddingModelId.trim(),
+            }
+          : null,
       isolated,
     }
     if (!input.name) return setError('Give your persona a name.')
-    if (!input.systemPrompt) return setError('Describe how this persona talks and behaves.')
+    if (!input.systemPrompt)
+      return setError('Describe how this persona talks and behaves.')
 
     setError(null)
     try {
-      const saved = persona ? await update.mutateAsync(input) : await create.mutateAsync(input)
+      const saved = persona
+        ? await update.mutateAsync(input)
+        : await create.mutateAsync(input)
       if (onSaved) onSaved(saved)
       else
         await navigate({
@@ -109,13 +154,24 @@ export function PersonaFields({
           params: { personaId: saved.id },
         })
     } catch {
-      setError('Couldn’t save the persona. Check your connection and try again.')
+      setError(
+        'Couldn’t save the persona. Check your connection and try again.',
+      )
     }
   }
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className={className}>
       <FieldGroup className="mx-auto max-w-[560px]">
+        {drafting && (
+          <PersonaGenerator
+            connection={activeConnection}
+            modelId={modelId}
+            hasFields={fieldsTouched}
+            onDraft={applyDraft}
+          />
+        )}
+
         <Field>
           <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
           <Input
@@ -152,7 +208,9 @@ export function PersonaFields({
             rows={8}
             className="resize-y leading-relaxed"
           />
-          <FieldDescription>Who they are and how they talk. This is sent with every message.</FieldDescription>
+          <FieldDescription>
+            Who they are and how they talk. This is sent with every message.
+          </FieldDescription>
         </Field>
 
         <FieldSet>
@@ -197,7 +255,8 @@ export function PersonaFields({
                   noneDescription="Background work runs on the chat model."
                 />
                 <FieldDescription>
-                  Runs summaries and memory extraction between chats. Keep it cheap — it works in the background.
+                  Runs summaries and memory extraction between chats. Keep it
+                  cheap — it works in the background.
                 </FieldDescription>
               </FieldSet>
               <FieldSet>
@@ -214,17 +273,27 @@ export function PersonaFields({
                   noneDescription="Memories are embedded on this device."
                 />
                 <FieldDescription>
-                  Embeds memories so search matches by meaning. In-browser is free and stays on-device; pick a
-                  provider that offers an embedding model (for example Azure or an OpenAI-compatible endpoint).
+                  Embeds memories so search matches by meaning. In-browser is
+                  free and stays on-device; pick a provider that offers an
+                  embedding model (for example Azure or an OpenAI-compatible
+                  endpoint).
                 </FieldDescription>
               </FieldSet>
               <Field>
-                <FieldLabel htmlFor={`${id}-isolated`} className="flex items-center gap-3">
-                  <Checkbox id={`${id}-isolated`} checked={isolated} onCheckedChange={(v) => setIsolated(v === true)} />
+                <FieldLabel
+                  htmlFor={`${id}-isolated`}
+                  className="flex items-center gap-3"
+                >
+                  <Checkbox
+                    id={`${id}-isolated`}
+                    checked={isolated}
+                    onCheckedChange={(v) => setIsolated(v === true)}
+                  />
                   Isolated
                 </FieldLabel>
                 <FieldDescription>
-                  Never reads your global memories — only what is said in its own chats.
+                  Never reads your global memories — only what is said in its
+                  own chats.
                 </FieldDescription>
               </Field>
             </FieldGroup>
@@ -252,9 +321,14 @@ export function PersonaForm() {
             <ChevronLeftIcon />
           </Link>
         </Button>
-        <h1 className="m-0 text-lg font-medium tracking-[-0.008em]">New persona</h1>
+        <h1 className="m-0 text-lg font-medium tracking-[-0.008em]">
+          New persona
+        </h1>
       </header>
-      <PersonaFields className="thin-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 py-8 md:px-10" />
+      <PersonaFields
+        drafting
+        className="thin-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 py-8 md:px-10"
+      />
     </section>
   )
 }
@@ -278,23 +352,32 @@ function ModelPicker(props: {
 }) {
   const [manual, setManual] = useState(false)
   const modelListId = useId()
-  const activeConnection = props.connections.find((c) => c.id === props.connectionId) ?? props.connections.at(0)
+  const activeConnection =
+    props.connections.find((c) => c.id === props.connectionId) ??
+    props.connections.at(0)
   const modelsQuery = useConnectionModels(activeConnection)
   const suggestions = modelsQuery.data ?? []
   const modelsLoading = modelsQuery.fetchStatus === 'fetching'
   // The saved model stays selectable even when the provider no longer lists it.
   const modelOptions = useMemo(
     () =>
-      Array.from(new Set([...suggestions, props.modelId].filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+      Array.from(new Set([...suggestions, props.modelId].filter(Boolean))).sort(
+        (a, b) => a.localeCompare(b),
+      ),
     [suggestions, props.modelId],
   )
-  const providerName = activeConnection ? PROVIDERS[activeConnection.provider].name : 'your provider'
+  const providerName = activeConnection
+    ? PROVIDERS[activeConnection.provider].name
+    : 'your provider'
 
   return (
     <>
       <Field>
         <FieldLabel htmlFor={`${props.id}-connection`}>Connection</FieldLabel>
-        <Select value={activeConnection?.id ?? ''} onValueChange={props.onConnectionIdChange}>
+        <Select
+          value={activeConnection?.id ?? ''}
+          onValueChange={props.onConnectionIdChange}
+        >
           <SelectTrigger id={`${props.id}-connection`} className="w-full">
             <SelectValue />
           </SelectTrigger>
@@ -360,10 +443,17 @@ function ModelPicker(props: {
               ))}
             </datalist>
             <FieldDescription>
-              Type the exact model name from your provider. For Azure, use your deployment name.
+              Type the exact model name from your provider. For Azure, use your
+              deployment name.
             </FieldDescription>
             {suggestions.length > 0 && (
-              <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setManual(false)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="self-start"
+                onClick={() => setManual(false)}
+              >
                 Choose from the list
               </Button>
             )}

@@ -1,5 +1,6 @@
 /** Identifies a kind of AI service. Defined in code (architecture section 7). */
-export type ProviderId = 'openrouter' | 'xai' | 'groq' | 'azure' | 'openai-compatible'
+export type ProviderId =
+  'openrouter' | 'xai' | 'groq' | 'azure' | 'openai-compatible'
 
 /** How a provider authenticates and what the settings form must collect. */
 export type ProviderDefinition = {
@@ -15,6 +16,11 @@ export type ProviderDefinition = {
   authHeader: 'authorization' | 'api-key'
   /** Whether the key can be checked from the browser without spending tokens. */
   canCheckKey: boolean
+  /**
+   * Whether chat requests to this provider can attach web-search options (spec 20). The
+   * actual body fields live in `webSearchProviderOptions` (lib/personas).
+   */
+  webSearch?: boolean
 }
 
 /** Outcome of checking a key against a provider. */
