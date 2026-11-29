@@ -38,8 +38,15 @@ function parseData(raw: string): MeasuredStyle {
   return { avgChars: 0, emojiRate: 0, lowercaseRatio: 0, exclaimRate: 0, questionRate: 0, topHour: 12, sample: 0 }
 }
 
+/** The column is an enum with snake_case elements; the app type uses the spaced wording. */
+const RELATIONSHIP_ENUM: Record<RelationshipState, string> = {
+  'just met': 'just_met',
+  comfortable: 'comfortable',
+  close: 'close',
+}
+
 function parseRelationship(raw: string | null | undefined): RelationshipState {
-  return raw === 'comfortable' || raw === 'close' ? raw : 'just met'
+  return raw === 'comfortable' || raw === 'close' || raw === 'just_met' ? (raw.replace('_', ' ') as RelationshipState) : 'just met'
 }
 
 function toStyleCard(row: StyleCardRow): StyleCard {
@@ -77,7 +84,7 @@ export async function saveStyleCardRow(
       databaseId,
       tableId: TABLES.styleCards,
       rowId: existing.id,
-      data: { data, relationship: card.relationship },
+      data: { data, relationship: RELATIONSHIP_ENUM[card.relationship] },
     })
     return toStyleCard(row)
   }
@@ -85,7 +92,7 @@ export async function saveStyleCardRow(
     databaseId,
     tableId: TABLES.styleCards,
     rowId: ID.unique(),
-    data: { userId, personaId, data, relationship: card.relationship },
+    data: { userId, personaId, data, relationship: RELATIONSHIP_ENUM[card.relationship] },
     permissions: ownerPermissions(userId),
   })
   return toStyleCard(row)
