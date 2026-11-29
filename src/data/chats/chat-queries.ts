@@ -74,6 +74,7 @@ export function useAppendMessage(chat: Chat | undefined) {
       text: string
       model?: { connectionId: string; modelId: string }
       usage?: ReplyUsage | null
+      replyToId?: string | null
     }) => {
       if (!chat) throw new Error('Chat not loaded.')
       return appendMessage({ userId: user.$id, chat, ...input })

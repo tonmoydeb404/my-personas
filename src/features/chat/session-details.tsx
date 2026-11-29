@@ -4,7 +4,8 @@ import { Button, PersonaAvatar, Separator } from '#/components'
 import { useEditPersona } from '#/features/personas'
 import { RememberPanel } from '#/features/memory'
 import { renderRelationshipLine, renderStyleLine } from '#/lib/memory'
-import { PROVIDERS } from '#/lib/providers'
+import { estimateCost, formatCost, PROVIDERS } from '#/lib/providers'
+import type { CostEstimate } from '#/lib/providers'
 import { useChatSummary, useProfile, useSetAdaptationOff, useStyleCard } from '#/data'
 import type { Chat, ChatModelResolution, Message, Persona } from '#/data'
 
@@ -37,6 +38,22 @@ function totalUsage(messages: ReadonlyArray<Message>) {
   return seen ? { input, output } : null
 }
 
+/**
+ * Sums the estimated cost of every priced reply in the chat (spec 19); `null` when no reply
+ * carried both a known price and full usage. Unpriced models simply don't add to the total.
+ */
+function totalCost(messages: ReadonlyArray<Message>): CostEstimate | null {
+  let total = 0
+  let known = false
+  for (const m of messages) {
+    const estimate = estimateCost(m.usage, m.model?.modelId ?? '')
+    if (!estimate) continue
+    known = true
+    total += estimate.total
+  }
+  return known ? { input: 0, output: 0, total, known: true } : null
+}
+
 /** Strips the prompt-only meta sentences from the style line for display (spec 15). */
 const displayStyle = (line: string) =>
   line.replace('Style notes: ', '').replace(' Mirror this naturally — do not mention it.', '')
@@ -65,6 +82,7 @@ export function SessionDetails({
   const { data: styleCard } = useStyleCard(persona.id)
   const adaptationOff = (profile?.adaptationOff ?? []).includes(persona.id)
   const usage = totalUsage(messages)
+  const chatCost = totalCost(messages)
   const first = messages.at(0)
 
   return (
@@ -114,6 +132,7 @@ export function SessionDetails({
                 {numberFormat.format(usage.input + usage.output)}
                 <span className="block text-[13px] text-muted-foreground">
                   {numberFormat.format(usage.input)} in · {numberFormat.format(usage.output)} out
+                  {chatCost ? ` · ${formatCost(chatCost)} this chat` : ''}
                 </span>
               </>
             ) : (

@@ -4,11 +4,15 @@ import { Link } from '@tanstack/react-router'
 import {
   CheckCheckIcon,
   ChevronLeftIcon,
+  CopyIcon,
+  CornerUpLeftIcon,
+  EllipsisVerticalIcon,
   InfoIcon,
   MicIcon,
   PaperclipIcon,
   SendHorizontalIcon,
   SmileIcon,
+  XIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
 import {
@@ -17,6 +21,10 @@ import {
   Bubble,
   BubbleContent,
   Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
@@ -74,11 +82,14 @@ import {
   retrieveMemories,
   MEMORY_TOP_K,
 } from '#/lib/memory'
-import { contextWindowFor, createChatModel, createEmbeddingModel, PROVIDERS } from '#/lib/providers'
+import { contextWindowFor, createChatModel, createEmbeddingModel, estimateCost, formatCost, PROVIDERS, shouldAnswerLate } from '#/lib/providers'
 import { ChatMenu } from './chat-menu'
 import { ReplyNotice } from './reply-notice'
 import { SessionDetails } from './session-details'
 import { SetupNotice } from './setup-notice'
+
+/** A reply gesture activates past this horizontal drag (px); below it the bubble springs back. */
+const SWIPE_REPLY_PX = 64
 
 /** Waits `ms`, but rejects with an AbortError as soon as `signal` aborts (for example on leaving the chat). */
 const wait = (ms: number, signal: AbortSignal) =>
@@ -135,6 +146,10 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
   const memoryRunningRef = useRef(false)
   const memoryFailedAtRef = useRef<number | null>(null)
   const catchUpRanRef = useRef(false)
+  // Reply-to (spec 19): set from a bubble's menu or swipe, shown above the composer, cleared on send.
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
+  const [drag, setDrag] = useState<{ id: string; offset: number } | null>(null)
+  const dragStartRef = useRef<{ id: string; x: number; y: number; active: boolean } | null>(null)
 
   // Leaving the chat cancels any reply still being generated.
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -271,6 +286,16 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
     void runMemoryPass(messages).catch(() => {})
   }, [isPending, messages])
 
+  // Lazy proactivity (spec 19): when the last message is an unanswered user message from a while
+  // ago, the persona completes its reply — the tab-closed-mid-conversation gap, nothing invented.
+  const proactiveRanRef = useRef(false)
+  useEffect(() => {
+    if (proactiveRanRef.current || isPending || messages.length === 0 || !canReply) return
+    if (!shouldAnswerLate(messages.at(-1))) return
+    proactiveRanRef.current = true
+    void generateReply(messages).catch(() => {})
+  }, [isPending, messages, canReply])
+
   // Embedding convergence on open (spec 18): a few stale memories per visit, then it rests.
   const embedConvergedRef = useRef(false)
   useEffect(() => {
@@ -377,11 +402,14 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
     if (!text || typing || append.isPending || !canReply) return
     setDraft('')
     setSendFailed(false)
+    const quoted = replyTo?.id
+    setReplyTo(null)
     let userMessage: ChatMessage
     try {
-      userMessage = await append.mutateAsync({ role: 'user', text })
+      userMessage = await append.mutateAsync({ role: 'user', text, replyToId: quoted })
     } catch {
       setDraft(text)
+      if (quoted) setReplyTo(messages.find((m) => m.id === quoted) ?? null)
       setSendFailed(true)
       return
     }
@@ -453,8 +481,15 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                     const prev: ChatMessage | undefined = i > 0 ? messages[i - 1] : undefined
                     const newDay = !prev || !sameDay(prev.createdAt, msg.createdAt)
                     const startsRun = !prev || newDay || prev.role !== msg.role
+                    const endsRun = i === messages.length - 1 || messages[i + 1].role !== msg.role
                     const out = msg.role === 'user'
                     const slash = out ? /^(\/\w+)(\s.*)?$/s.exec(msg.text) : null
+                    const quoted = msg.replyToId ? messages.find((m) => m.id === msg.replyToId) : undefined
+                    const costModel = msg.model?.modelId ?? (resolution.status === 'ready' ? resolution.modelId : '')
+                    const cost =
+                      endsRun && msg.role === 'assistant' ? estimateCost(msg.usage, costModel) : null
+                    const dragging = drag?.id === msg.id
+                    const dragOffset = dragging ? drag.offset : 0
                     return (
                       <Fragment key={msg.id}>
                         {newDay && (
@@ -469,33 +504,111 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                         <MessageScrollerItem messageId={msg.id} scrollAnchor={out} className={cn(startsRun && 'mt-2')}>
                           <Message align={out ? 'end' : 'start'}>
                             <MessageContent>
-                              <Bubble
-                                variant={out ? 'tinted' : 'outline'}
-                                align={out ? 'end' : 'start'}
-                                className="max-w-[85%] md:max-w-[62%]"
+                              <div
+                                className={cn('group/msg relative flex w-full', out ? 'justify-end' : 'justify-start')}
+                                style={dragging ? { transform: `translateX(${dragOffset}px)`, transition: 'none' } : undefined}
+                                onPointerDown={(e) => {
+                                  // Swipe-to-reply is a touch gesture on your own bubbles only (spec 19).
+                                  if (!out || e.pointerType !== 'touch') return
+                                  dragStartRef.current = { id: msg.id, x: e.clientX, y: e.clientY, active: true }
+                                }}
+                                onPointerMove={(e) => {
+                                  const start = dragStartRef.current
+                                  if (!start || start.id !== msg.id || !start.active) return
+                                  if (Math.abs(e.clientY - start.y) > 24) {
+                                    // Vertical intent: leave the gesture to the scroller.
+                                    dragStartRef.current = null
+                                    setDrag(null)
+                                    return
+                                  }
+                                  const offset = Math.max(-96, Math.min(0, e.clientX - start.x))
+                                  setDrag({ id: msg.id, offset })
+                                }}
+                                onPointerUp={(e) => {
+                                  const start = dragStartRef.current
+                                  dragStartRef.current = null
+                                  setDrag(null)
+                                  if (!start || start.id !== msg.id) return
+                                  if (e.clientX - start.x <= -SWIPE_REPLY_PX) setReplyTo(msg)
+                                }}
+                                onPointerCancel={() => {
+                                  dragStartRef.current = null
+                                  setDrag(null)
+                                }}
                               >
-                                <BubbleContent
-                                  className={cn(
-                                    'text-base shadow-soft',
-                                    startsRun && (out ? 'rounded-tr-sm' : 'rounded-tl-sm'),
-                                  )}
+                                {dragging && dragOffset < -12 && (
+                                  <CornerUpLeftIcon
+                                    className="absolute top-1/2 left-1 -translate-y-1/2 text-brand"
+                                    style={{ opacity: Math.min(1, -dragOffset / SWIPE_REPLY_PX) }}
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <Bubble
+                                  variant={out ? 'tinted' : 'outline'}
+                                  align={out ? 'end' : 'start'}
+                                  className="max-w-[85%] md:max-w-[62%]"
                                 >
-                                  <span className="break-words whitespace-pre-wrap">
-                                    {slash ? (
-                                      <>
-                                        <span className="font-medium text-brand-ink">{slash[1]}</span>
-                                        {slash[2]}
-                                      </>
-                                    ) : (
-                                      msg.text
+                                  {quoted && (
+                                    <div className="mb-1 flex items-start gap-1 rounded-md border-l-2 border-brand bg-background/60 px-2 py-1 text-[13px] text-muted-foreground">
+                                      <CornerUpLeftIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                                      <span className="line-clamp-2 break-words">{quoted.text}</span>
+                                    </div>
+                                  )}
+                                  <BubbleContent
+                                    className={cn(
+                                      'text-base shadow-soft',
+                                      startsRun && (out ? 'rounded-tr-sm' : 'rounded-tl-sm'),
                                     )}
-                                  </span>
-                                  <span className="ml-2 inline-flex items-center gap-1 align-[-2px] text-xs whitespace-nowrap text-muted-foreground">
-                                    {formatMessageTime(msg.createdAt)}
-                                    {out && <CheckCheckIcon className="size-4 text-read" aria-hidden="true" />}
-                                  </span>
-                                </BubbleContent>
-                              </Bubble>
+                                  >
+                                    <span className="break-words whitespace-pre-wrap">
+                                      {slash ? (
+                                        <>
+                                          <span className="font-medium text-brand-ink">{slash[1]}</span>
+                                          {slash[2]}
+                                        </>
+                                      ) : (
+                                        msg.text
+                                      )}
+                                    </span>
+                                    <span className="ml-2 inline-flex items-center gap-1 align-[-2px] text-xs whitespace-nowrap text-muted-foreground">
+                                      {formatMessageTime(msg.createdAt)}
+                                      {out && <CheckCheckIcon className="size-4 text-read" aria-hidden="true" />}
+                                    </span>
+                                    {cost && (
+                                      <span className="mt-1 block text-[11px] whitespace-nowrap text-muted-foreground">
+                                        {cost.known
+                                          ? `${msg.usage?.inputTokens} in · ${msg.usage?.outputTokens} out · ${formatCost(cost)}`
+                                          : `${msg.usage?.inputTokens} in · ${msg.usage?.outputTokens} out`}
+                                      </span>
+                                    )}
+                                  </BubbleContent>
+                                </Bubble>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      aria-label={`Message actions: ${msg.text.slice(0, 30)}`}
+                                      className={cn(
+                                        'absolute top-0 opacity-0 focus-visible:opacity-100 group-hover/msg:opacity-100',
+                                        out ? '-left-9' : '-right-9',
+                                      )}
+                                    >
+                                      <EllipsisVerticalIcon />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align={out ? 'end' : 'start'}>
+                                    <DropdownMenuItem onSelect={() => setReplyTo(msg)}>
+                                      <CornerUpLeftIcon data-icon="inline-start" /> Reply
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onSelect={() => void navigator.clipboard.writeText(msg.text).catch(() => {})}
+                                    >
+                                      <CopyIcon data-icon="inline-start" /> Copy
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </div>
                             </MessageContent>
                           </Message>
                         </MessageScrollerItem>
@@ -539,6 +652,15 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
             <Alert variant="destructive" className="mx-auto mb-2 max-w-[640px]">
               <AlertDescription>Couldn’t send that. Your message is back in the box. Try again.</AlertDescription>
             </Alert>
+          )}
+          {replyTo && (
+            <div className="mx-auto mb-1 flex max-w-[640px] items-center gap-2 rounded-lg bg-background px-3 py-1.5 text-[13px] shadow-soft">
+              <CornerUpLeftIcon className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">{replyTo.text}</span>
+              <Button variant="ghost" size="icon-sm" aria-label="Cancel reply" onClick={() => setReplyTo(null)}>
+                <XIcon />
+              </Button>
+            </div>
           )}
           <form
             onSubmit={(e) => {

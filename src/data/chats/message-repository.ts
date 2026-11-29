@@ -5,7 +5,7 @@ import { appwriteConfig, ownerPermissions, TABLES, tablesDB } from '#/lib/appwri
 import { touchChat } from './chat-repository'
 import { CHAT_TITLE_MAX, DEFAULT_CHAT_TITLE, PREVIEW_MAX } from './chat'
 import type { Chat } from './chat'
-import { decodeParts, encodeParts, parseUsage } from './message'
+import { decodeParts, encodeParts, parseMessageModel, parseUsage } from './message'
 import type { Message, MessageRole } from './message'
 
 type MessageRow = Models.Row & {
@@ -17,6 +17,7 @@ type MessageRow = Models.Row & {
   status?: 'sending' | 'sent' | 'failed'
   model?: string | null
   usage?: string | null
+  replyToId?: string | null
 }
 
 const { databaseId } = appwriteConfig
@@ -32,6 +33,8 @@ function toMessage(row: MessageRow): Message {
     text: decodeParts(row.parts),
     createdAt: row.$createdAt,
     usage: parseUsage(row.usage),
+    replyToId: row.replyToId ?? null,
+    model: parseMessageModel(row.model),
   }
 }
 
@@ -92,8 +95,10 @@ export async function appendMessage(params: {
   model?: { connectionId: string; modelId: string }
   /** Token usage of the response (final assistant bubble only, spec 11). Stored as JSON. */
   usage?: ReplyUsage | null
+  /** The message being replied to (spec 19). */
+  replyToId?: string | null
 }): Promise<Message> {
-  const { userId, chat, role, text, model, usage } = params
+  const { userId, chat, role, text, model, usage, replyToId } = params
   const row = await tablesDB.createRow<MessageRow>({
     databaseId,
     tableId: TABLES.messages,
@@ -107,6 +112,7 @@ export async function appendMessage(params: {
       status: 'sent',
       ...(model ? { model: JSON.stringify(model) } : {}),
       ...(usage ? { usage: JSON.stringify(usage) } : {}),
+      ...(replyToId ? { replyToId } : {}),
     },
     permissions: ownerPermissions(userId),
   })

@@ -1,4 +1,6 @@
 import type { ReplyUsage } from '#/lib/chat'
+import type { ModelRef } from '../personas'
+import { parseModelRef } from '../personas'
 
 /** One piece of message content. Only text exists today; the shape leaves room for attachments. */
 export type MessagePart = { type: 'text'; text: string }
@@ -14,6 +16,15 @@ export type Message = {
   createdAt: string
   /** Token usage of the response, on the final bubble of an assistant reply (spec 11). */
   usage?: ReplyUsage | null
+  /** The message this one replies to, when sent as a quote (spec 19). */
+  replyToId?: string | null
+  /** The model that wrote it (assistant messages), for per-response cost estimates (spec 19). */
+  model?: ModelRef | null
+}
+
+/** Reads the `model` column. Anything malformed becomes `null` (spec 08). */
+export function parseMessageModel(raw: string | null | undefined): ModelRef | null {
+  return parseModelRef(raw)
 }
 
 /** Reads the `usage` column. Unknown or malformed content yields `null`. */
