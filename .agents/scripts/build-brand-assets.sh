@@ -7,9 +7,11 @@ OUT=public
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-# The mark: the five dots from icon.svg, on a teal square. Full-bleed (no rounded corners) for
-# maskable and apple icons: Android masks them and iOS rounds them itself.
-GLYPH='<g transform="translate(106 106) scale(12.5)"><circle cx="12" cy="5.4" r="2.5" fill="#8fe6da"/><circle cx="17" cy="9.4" r="2.5" fill="#d9f6f1"/><circle cx="15" cy="15.6" r="2.5" fill="#a5dff3"/><circle cx="9" cy="15.6" r="2.5" fill="#bfe9ff"/><circle cx="7" cy="9.4" r="2.5" fill="#6fd9c9"/></g>'
+# The mark: the five dots from icon.svg, scaled to fill the maskable safe zone (a centred circle of
+# 80% of the icon's width, radius 205px at 512px; the dots reach 194px) and centred on their bounding
+# box. Full-bleed (no rounded corners) for maskable and apple icons: Android masks them and iOS
+# rounds them itself.
+GLYPH='<g transform="translate(-20 14.5) scale(23)"><circle cx="12" cy="5.4" r="2.5" fill="#8fe6da"/><circle cx="17" cy="9.4" r="2.5" fill="#d9f6f1"/><circle cx="15" cy="15.6" r="2.5" fill="#a5dff3"/><circle cx="9" cy="15.6" r="2.5" fill="#bfe9ff"/><circle cx="7" cy="9.4" r="2.5" fill="#6fd9c9"/></g>'
 cat > "$TMP/square.svg" <<SVG
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0f7d76"/>$GLYPH</svg>
 SVG
