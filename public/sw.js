@@ -6,11 +6,11 @@
  *    alone, so keys, chats and replies are always live and never stored by this worker.
  * Bump VERSION to drop every old cache.
  */
-const VERSION = 'v1'
+const VERSION = 'v2'
 const ASSETS = `personas-assets-${VERSION}`
 const PAGES = `personas-pages-${VERSION}`
 
-const OFFLINE_HTML = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Personas</title><style>body{font:17px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;margin:0;padding:24px;text-align:center;background:#e7eeee;color:#12201f}@media(prefers-color-scheme:dark){body{background:#0b1313;color:#e6efee}}h1{font-size:24px;margin:0 0 8px}p{margin:0;opacity:.75}</style><main><h1>You’re offline</h1><p>Personas needs a connection to reach your chats. Try again once you’re back online.</p></main>`
+const OFFLINE_HTML = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · My Personas</title><style>body{font:17px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;margin:0;padding:24px;text-align:center;background:#e7eeee;color:#12201f}@media(prefers-color-scheme:dark){body{background:#0b1313;color:#e6efee}}h1{font-size:24px;margin:0 0 8px}p{margin:0;opacity:.75}</style><main><h1>You’re offline</h1><p>My Personas needs a connection to reach your chats. Try again once you’re back online.</p></main>`
 
 self.addEventListener('install', () => self.skipWaiting())
 

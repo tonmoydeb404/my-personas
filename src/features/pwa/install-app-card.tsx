@@ -1,4 +1,5 @@
 import { DownloadIcon } from 'lucide-react'
+import { APP_NAME } from '#/lib'
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components'
 import { usePwaInstall } from './pwa-install-provider'
 
@@ -9,7 +10,7 @@ export function InstallAppCard() {
   return (
     <Card className="min-w-0">
       <CardHeader>
-        <CardTitle>Install Personas</CardTitle>
+        <CardTitle>Install {APP_NAME}</CardTitle>
         <CardDescription className="text-pretty">
           Add it to your home screen or dock to open it like any other app, full screen and a tap away.
         </CardDescription>

@@ -1,6 +1,7 @@
 import { createGroq } from '@ai-sdk/groq'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import type { EmbeddingModel, LanguageModel } from 'ai'
+import { APP_NAME } from '../brand'
 import { PROVIDERS } from './registry'
 import type { ProviderId } from './provider'
 
@@ -32,7 +33,7 @@ export function createChatModel(params: {
     baseURL: provider === 'azure' ? `${base}/openai/v1` : base,
     ...(definition.authHeader === 'api-key'
       ? { headers: { 'api-key': apiKey } }
-      : { apiKey, ...(provider === 'openrouter' ? { headers: { 'X-Title': 'Personas' } } : {}) }),
+      : { apiKey, ...(provider === 'openrouter' ? { headers: { 'X-Title': APP_NAME } } : {}) }),
   })
   return client.chatModel(modelId)
 }

@@ -4,7 +4,7 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import { PwaInstallProvider } from '#/features/pwa'
 import { AppThemeProvider } from '#/features/theme'
-import { startErrorMonitoring } from '#/lib'
+import { APP_NAME, startErrorMonitoring } from '#/lib'
 import appCss from '../styles.css?url'
 
 // Client-side error sink (spec 21): tagged console lines + a ring buffer for a future remote sink.
@@ -33,9 +33,9 @@ export const Route = createRootRoute({
       { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
-      { name: 'apple-mobile-web-app-title', content: 'Personas' },
+      { name: 'apple-mobile-web-app-title', content: APP_NAME },
       {
-        title: 'Personas',
+        title: APP_NAME,
       },
     ],
     links: [

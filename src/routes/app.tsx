@@ -6,6 +6,7 @@ import { PersonaSidebar } from '#/features/personas'
 import { MobileAppBar, useShowMobileAppBar } from '#/features/shell'
 import { CurrentUserProvider, useProfile, useRealtimeSync, VaultProvider } from '#/data'
 import { getCurrentUser } from '#/lib/appwrite'
+import { APP_NAME } from '#/lib'
 
 export const Route = createFileRoute('/app')({
   // The session lives in the browser, so the guard cannot run on the server.
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/app')({
     if (!user) throw redirect({ to: '/auth' })
     return { user }
   },
-  head: () => ({ meta: [{ title: 'Chats · Personas' }] }),
+  head: () => ({ meta: [{ title: `Chats · ${APP_NAME}` }] }),
   component: AppShell,
 })
 
