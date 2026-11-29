@@ -30,7 +30,7 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [14](14-memory.md)                          | Memory (extraction, tiers, what-I-remember)               | done                               |
 | [15](15-adaptation.md)                      | Adaptation (style card, relationship, toggle)             | done                               |
 | [18](18-embeddings.md)                      | Embeddings (in-browser default, hybrid retrieval)         | done                               |
-| [19](19-polish.md)                          | Polish (cost, lazy proactivity, reply-to)                 | in-progress                        |
+| [19](19-polish.md)                          | Polish (cost, lazy proactivity, reply-to)                 | done                               |
 | [20](20-persona-creator.md)                 | Persona creator (draft a persona from a prompt)           | done (browser check pending)       |
 | [16](16-mobile-polish.md)                   | Mobile polish (safe areas, touch, composer, PWA manifest) | done                               |
 | [17](17-pwa-install.md)                     | PWA service worker and install prompt                     | done                               |
