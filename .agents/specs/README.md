@@ -40,6 +40,5 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [23](23-launch-readiness.md)                | Launch readiness (branding, SEO, icons, README)           | done (live checks pending)         |
 | [24](24-model-selector.md)                  | Model selector (searchable, drawer on phones)             | done (browser check pending)       |
 | [26](26-draft-revisions-and-model-memory.md) | Draft revisions (reference existing draft) + remembered models | done (browser check pending)  |
-| [25](25-landing-cumulus-hero.md)            | Landing redesign: Cumulus single-section hero             | in-progress                        |
 
 Statuses: `planned` -> `in-progress` -> `done`.
