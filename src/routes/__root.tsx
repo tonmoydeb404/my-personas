@@ -35,6 +35,10 @@ export const Route = createRootRoute({
       { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
       { name: 'apple-mobile-web-app-title', content: APP_NAME },
       {
+        name: 'google-site-verification',
+        content: 'bUd2Agr_1BmiU1IKos0K0vRynPmR92Ua9TwRs5dNq48',
+      },
+      {
         title: APP_NAME,
       },
     ],
