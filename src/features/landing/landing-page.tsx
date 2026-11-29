@@ -29,7 +29,7 @@ export function LandingPage() {
             </Button>
           </div>
           <p className="mt-7 max-w-[44ch] text-[15px] leading-relaxed text-muted-foreground">
-            Bring your own API key. You pay your AI provider directly, and nobody marks it up.
+            Bring your own API key. You pay the service directly, and nobody marks it up.
           </p>
         </main>
       </div>

@@ -540,14 +540,14 @@ export function PersonaFields({
               <CardHeader>
                 <CardTitle>Model</CardTitle>
                 <CardDescription className="text-pretty">
-                  Which AI answers for this persona.
+                  The service and model this persona answers with.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-5">
                 {connections.length === 0 ? (
                   <Alert>
                     <AlertDescription>
-                      No provider keys yet.{' '}
+                      No services connected yet.{' '}
                       <Link
                         to="/app/settings/connections"
                         className="font-medium text-brand-ink underline underline-offset-4"
@@ -634,7 +634,7 @@ export function PersonaFields({
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="default">Provider default</SelectItem>
+                              <SelectItem value="default">Default</SelectItem>
                               {TEMPERATURE_PRESETS.map((preset) => (
                                 <SelectItem key={preset.value} value={String(preset.value)}>
                                   {preset.label}

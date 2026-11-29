@@ -112,7 +112,7 @@ export function PersonaGenerator(props: {
     !drafting,
   )
   const blockedHint = !activeConnection
-    ? 'Needs a provider connection — add one in Settings.'
+    ? 'Needs a connected service — add one in Settings.'
     : !modelChosen
       ? 'Choose a drafting model to start.'
       : status !== 'unlocked'
@@ -168,7 +168,7 @@ export function PersonaGenerator(props: {
     } catch (cause) {
       if (cause instanceof DraftParseError) {
         setError(
-          'The model didn’t return a usable draft. Try again, or write the card yourself.',
+          'That draft didn’t come out usable. Try again, or write the card yourself.',
         )
       } else {
         setError(
@@ -185,12 +185,12 @@ export function PersonaGenerator(props: {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <SparklesIcon className="size-5 text-brand" aria-hidden />
-          Draft with AI
+          Draft it for me
         </CardTitle>
         <CardDescription className="text-pretty">
           {props.current
-            ? 'Describe a change and the model rewrites the fields below, building on what is there.'
-            : 'Describe the persona and a model fills in the fields below for you to review.'}
+            ? 'Describe a change and the fields below are rewritten, building on what is there.'
+            : 'Describe who they are and the fields below get filled in for you to review.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -215,8 +215,8 @@ export function PersonaGenerator(props: {
 
         {connections.length === 0 ? (
           <FieldDescription>
-            No provider connections yet — add one under Settings to draft with
-            AI.
+            No services connected yet — add one under Settings to use
+            drafting.
           </FieldDescription>
         ) : (
           <FieldGroup className="gap-4 @2xl:grid @2xl:grid-cols-2 @2xl:items-start">
@@ -252,8 +252,8 @@ export function PersonaGenerator(props: {
               {webSupported
                 ? `Current facts through ${provider.name} — good for real people.`
                 : activeConnection
-                  ? `Not available on ${provider?.name ?? 'this provider'}; the model’s own knowledge is used.`
-                  : 'Depends on the provider you connect.'}
+                  ? `Not available on ${provider?.name ?? 'this service'}; general knowledge is used.`
+                  : 'Depends on the service you connect.'}
             </FieldDescription>
           </Field>
           <div className="flex flex-wrap items-center gap-3">

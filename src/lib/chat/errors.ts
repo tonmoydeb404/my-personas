@@ -26,15 +26,15 @@ export function describeChatError(error: unknown, providerName: string): ChatErr
       case 403:
         return { kind: 'invalid-key', message: `${providerName} rejected your key. Update it in Settings.` }
       case 404:
-        return { kind: 'model-not-found', message: `${providerName} doesn’t know this model. Check the model name in the persona’s settings.` }
+        return { kind: 'model-not-found', message: `${providerName} doesn’t know the model this persona uses. Pick another in the persona settings.` }
       case 429:
-        return { kind: 'rate-limit', message: `${providerName} is rate limiting you. Wait a moment, then retry.` }
+        return { kind: 'rate-limit', message: `${providerName} is asking you to slow down. Wait a moment, then retry.` }
       default:
         if (error.statusCode !== undefined && error.statusCode >= 500) {
           return { kind: 'unknown', message: `${providerName} had a problem (${error.statusCode}). Try again shortly.` }
         }
         if (error.statusCode === 400) {
-          return { kind: 'model-not-found', message: `${providerName} rejected the request. Check the model name in the persona’s settings.` }
+          return { kind: 'model-not-found', message: `${providerName} rejected the request. Check the model in the persona settings.` }
         }
     }
   }

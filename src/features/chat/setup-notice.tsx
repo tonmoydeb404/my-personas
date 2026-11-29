@@ -5,7 +5,8 @@ import type { ChatModelResolution } from '#/data'
 
 /**
  * Shown in place of a working composer when the persona cannot reply yet: no provider key,
- * no model chosen, or the chosen connection was removed. Each case points to where it is fixed (the model is chosen in the edit modal).
+ * no model chosen, or the chosen connection was removed. Each case points to where it is fixed.
+ * Copy names the persona, not the machinery (spec 36).
  */
 export function SetupNotice({
   resolution,
@@ -20,20 +21,20 @@ export function SetupNotice({
       <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {resolution.status === 'no-connections' ? (
           <>
-            <span>Add a provider key to start chatting.</span>
+            <span>Connect a service before {personaName} can reply.</span>
             <Button asChild size="sm" variant="outline">
-              <Link to="/app/settings/connections">Add a connection</Link>
+              <Link to="/app/settings/connections">Open Settings</Link>
             </Button>
           </>
         ) : (
           <>
             <span>
               {resolution.status === 'no-model'
-                ? `Choose a model for ${personaName} to start chatting.`
-                : 'The connection this persona used was removed. Choose another.'}
+                ? `${personaName} isn’t set up to reply yet.`
+                : `The service ${personaName} used was removed. Pick another.`}
             </span>
             <Button size="sm" variant="outline" onClick={editPersona}>
-              Choose a model
+              Finish setup
             </Button>
           </>
         )}

@@ -15,7 +15,7 @@ This document is the plan for the whole application. Build it one feature at a t
 3. **Store everything, send selectively.** The full message log is permanent. A token budget decides what each request includes.
 4. **Memory is visible and editable.** Anything the AI "knows" about the user can be seen, corrected and deleted in the UI.
 5. **Cheap by default.** The user pays for every token. Background work (summaries, memory) runs on a separate, cheaper model and only when there is enough new content.
-6. **Human in feel, honest in label.** Natural texting rhythm and voice, while the app still states that replies come from an AI.
+6. **Human in feel.** Natural texting rhythm and voice. The chat surfaces never call the persona an AI or mention keys and models (owner decision 2026-11-29, spec 36); the honest labelling lives in the legal pages and Settings, where the user operates the machinery.
 
 ## 2. Stack
 
@@ -258,7 +258,7 @@ Mostly presentation and prompt design, not model capability.
 - **Presence.** Typing indicator, read ticks, variable reply latency. Occasionally replying to a specific earlier message via `replyToId`.
 - **Model matters.** Small models sound robotic sooner. The persona editor suggests a model tier and shows an estimated cost per message.
 - **Persona drift** in very long chats is handled by re-sending the persona card and samples every turn (cheap when cached).
-- Keep the visible "AI persona" notice in each chat.
+- ~~Keep the visible "AI persona" notice in each chat.~~ Dropped (spec 36): the thread opens with a plain start-of-chat marker instead.
 
 ## 11. Memory system
 
@@ -306,7 +306,7 @@ Safeguards: everything inferred is shown in the memory screen; the user can turn
 
 ## 15. Cost controls
 
-- Show tokens and an estimated cost on each response, and a running total per persona.
+- Show tokens and an estimated cost in the chat's details panel (a running total per chat); never under the replies themselves (spec 36).
 - Separate cheap **memory model** for background work; skip the pass when little has changed.
 - Use provider prompt caching by keeping the system prefix stable.
 - Cap the recent window and memory count per request.

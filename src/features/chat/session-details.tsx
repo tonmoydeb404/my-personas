@@ -111,7 +111,7 @@ export function SessionDetails({
 
         <dl className="m-0 divide-y divide-border">
           <Row label="Chat">{chat.title}</Row>
-          <Row label="Model">
+          <Row label="Answers with">
             {resolution.status === 'ready' ? (
               <>
                 {resolution.modelId}
@@ -126,7 +126,7 @@ export function SessionDetails({
           <Row label="Messages">{numberFormat.format(messages.length)}</Row>
           {first && <Row label="Started">{dateFormat.format(new Date(first.createdAt))}</Row>}
           <Row label="Last activity">{dateFormat.format(new Date(chat.lastMessageAt))}</Row>
-          <Row label="Tokens used">
+          <Row label="Usage">
             {usage ? (
               <>
                 {numberFormat.format(usage.input + usage.output)}
@@ -146,7 +146,7 @@ export function SessionDetails({
                 <span className="mt-1 line-clamp-4 block text-[13px] text-muted-foreground">{summary.text}</span>
               </>
             ) : (
-              <span className="text-muted-foreground">The whole chat is sent as is</span>
+              <span className="text-muted-foreground">Nothing summarised yet</span>
             )}
           </Row>
           <Row label="Adapts to you">

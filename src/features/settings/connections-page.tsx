@@ -49,7 +49,7 @@ export function ConnectionsPage() {
     <SettingsPageShell title="Connections">
       <SettingsCard
         title="Your connections"
-        description="Add a key for each AI service you want to chat with. You can add several, even for the same service."
+        description="Add a key for each service you want to chat through. You can add several, even for the same service."
       >
         {isPending && <Skeleton className="h-14 w-full" />}
         {isError && (

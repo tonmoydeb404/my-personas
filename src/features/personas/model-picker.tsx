@@ -57,7 +57,7 @@ export function ModelPicker(props: {
   )
   const providerName = activeConnection
     ? PROVIDERS[activeConnection.provider].name
-    : 'your provider'
+    : 'your service'
 
   return (
     <>

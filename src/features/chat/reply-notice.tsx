@@ -19,12 +19,12 @@ export function ReplyNotice({ error, onRetry }: { error: ChatError; onRetry: () 
           </Button>
           {error.kind === 'invalid-key' && (
             <Button asChild size="sm" variant="ghost">
-              <Link to="/app/settings/connections">Update the key</Link>
+              <Link to="/app/settings/connections">Open Settings</Link>
             </Button>
           )}
           {error.kind === 'model-not-found' && (
             <Button size="sm" variant="ghost" onClick={editPersona}>
-              Change the model
+              Persona settings
             </Button>
           )}
         </span>
