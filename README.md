@@ -1,208 +1,99 @@
-Welcome to your new TanStack Start app!
+# My Personas
 
-# Getting Started
+Text anyone you can describe. Write a persona once, then message them like anyone in your phone. It is a bring-your-own-key (BYOK) chat app: you connect your own AI provider, and your personas, chats and memories sync across your devices.
 
-To run this application:
+Live at **https://mypersonas.vercel.app**.
+
+## What it does
+
+- **Personas**: describe someone (or have the app draft the card from a prompt), give them an avatar, and chat with them.
+- **Bring your own key**: connect OpenRouter, xAI (Grok), Groq, Azure AI Foundry, or any OpenAI-compatible endpoint. Keys are encrypted in the browser with a passphrase only you know; the server stores only the ciphertext.
+- **Memory and adaptation**: personas remember what matters, retrieve it with an in-browser embedder, and adapt their style to you.
+- **No guardrails added by us**: the app adds no moderation or filtering of its own. What a persona says is decided by the model and provider you choose.
+- **Installable PWA**: works on desktop and phone, with a mobile app bar and install prompt.
+
+## Stack
+
+TanStack Start (React 19, file-based routing) with Nitro, Tailwind CSS 4 and shadcn/ui (restyled to the "Cirrune" look), TanStack Query, [Appwrite](https://appwrite.io) for auth, database and file storage, and the [Vercel AI SDK](https://ai-sdk.dev) called straight from the browser. There is no app server in the request path for model calls.
+
+## Getting started
+
+Requires Node 20.19+ (or 22+) and [pnpm](https://pnpm.io).
 
 ```bash
 pnpm install
-pnpm dev
+cp .env.example .env   # then fill in the two values below
+pnpm dev               # http://localhost:3000
 ```
 
-# Building For Production
+| Variable                   | Where to find it                                                           |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `VITE_APPWRITE_ENDPOINT`   | Appwrite console → Settings (e.g. `https://<region>.cloud.appwrite.io/v1`) |
+| `VITE_APPWRITE_PROJECT_ID` | Appwrite console → Settings                                                |
 
-To build this application for production:
+Both are public client configuration, not secrets. User API keys are never in env: they are entered in the app and stored encrypted.
+
+### Appwrite setup
+
+The schema is code. With the [Appwrite CLI](https://appwrite.io/docs/tooling/command-line) logged in to your project:
+
+```bash
+appwrite push tables --all   # tables defined in appwrite.config.json
+appwrite push bucket --all   # the avatars storage bucket
+```
+
+Then in the Appwrite console:
+
+1. **Auth → Google**: enable the Google OAuth2 provider with your client ID and secret.
+2. **Overview → Platforms**: add a **Web** platform for every hostname that serves the app (`localhost` for development, `mypersonas.vercel.app` for production). OAuth redirects are rejected on unregistered hostnames.
+
+## Scripts
+
+| Command                                      | What it does                                                                           |
+| -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm dev`                                   | Dev server on port 3000                                                                |
+| `pnpm build`                                 | Production build to `.output/`                                                         |
+| `pnpm preview`                               | Preview the production build                                                           |
+| `pnpm test`                                  | Unit tests and offline prompt evals (Vitest)                                           |
+| `pnpm lint`                                  | ESLint                                                                                 |
+| `pnpm check`                                 | Prettier check                                                                         |
+| `pnpm format`                                | Prettier and ESLint fixes                                                              |
+| `bash .agents/scripts/build-brand-assets.sh` | Regenerate the PNG icons and share image from `public/icon.svg` (needs `rsvg-convert`) |
+
+## Deploying
+
+The app builds with Nitro, which auto-detects the target. On **Vercel**, import the repo, set the two `VITE_APPWRITE_*` variables, and deploy; no other configuration is needed. Elsewhere, `pnpm build` produces a self-contained Node server:
 
 ```bash
 pnpm build
-```
-
-## Styling
-
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
-
-### Removing Tailwind CSS
-
-If you prefer not to use Tailwind CSS:
-
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
-
-## Linting & Formatting
-
-
-This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
-
-```bash
-pnpm lint
-pnpm format
-pnpm check
-```
-
-
-## Deploy with Nitro
-
-This project uses Nitro as a generic server adapter, so it can run on any Node-compatible host.
-
-```bash
-npm run build
 node .output/server/index.mjs
 ```
 
-The build output is a self-contained Node server. To deploy, push the `.output/` directory to your host (Render, Fly.io, your own VPS, etc.) and run the server command above.
+Security headers (CSP and friends) are set in `vite.config.ts`; the CSP allows `https:` connections because the browser talks directly to whichever provider endpoint you configure.
 
-For host-specific presets (Vercel, Netlify, Cloudflare, AWS Lambda, etc.) and tuning, see https://v3.nitro.build/deploy.
+## Project layout
 
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
+```
+src/
+  routes/       thin route files: path, head/meta, component
+  features/     one folder per feature (chat, personas, settings, ...)
+  data/         domain types, Appwrite repositories, TanStack Query hooks
+  components/   shared UI primitives (shadcn/ui, restyled)
+  lib/          constants, clients and helpers (brand, vault, providers, ...)
+public/         manifest, service worker, icons, robots.txt, sitemap.xml
+.agents/        specs, conventions and scripts
 ```
 
-Then anywhere in your JSX you can use it like so:
+Branding (name, tagline, site URL, contact) lives in `src/lib/brand.ts`.
 
-```tsx
-<Link to="/about">About</Link>
-```
+## Specs and contributing
 
-This will create a link that will navigate to the `/about` route.
+This project is spec-driven. Each feature has a spec in [`.agents/specs/`](.agents/specs/README.md) recording what was built, why, the decisions taken and what was rejected. Start with [`00-architecture.md`](.agents/specs/00-architecture.md), follow [`.agents/conventions.md`](.agents/conventions.md) for code style, write or update the spec before coding, and use Conventional Commits.
 
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
+## Privacy
 
-### Using A Layout
+Your chats are sent to the AI provider you choose, under that provider's terms. See the in-app [Privacy Policy](https://mypersonas.vercel.app/privacy) and [Terms](https://mypersonas.vercel.app/terms).
 
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
+## Contact
 
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+tonmoydeb404@gmail.com
