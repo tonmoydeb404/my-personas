@@ -1,7 +1,9 @@
+import { cn } from 'cn'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { TooltipProvider } from '#/components'
 import { OnboardingDialog } from '#/features/onboarding'
 import { PersonaSidebar } from '#/features/personas'
+import { MobileAppBar, useShowMobileAppBar } from '#/features/shell'
 import { CurrentUserProvider, useProfile, useRealtimeSync, VaultProvider } from '#/data'
 import { getCurrentUser } from '#/lib/appwrite'
 
@@ -33,11 +35,21 @@ function AppFrame() {
   const { user } = Route.useRouteContext()
   const { data: profile } = useProfile()
   useRealtimeSync()
+  // With the phone app bar showing, it carries the home-indicator padding itself (spec 18).
+  const appBar = useShowMobileAppBar()
   return (
     <TooltipProvider>
-      <div className="flex h-dvh overflow-hidden bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
-        <PersonaSidebar userName={profile?.displayName || user.name} />
-        <Outlet />
+      <div
+        className={cn(
+          'flex h-dvh flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
+          appBar ? 'pb-0 md:pb-[env(safe-area-inset-bottom)]' : 'pb-[env(safe-area-inset-bottom)]',
+        )}
+      >
+        <div className="flex min-h-0 flex-1">
+          <PersonaSidebar userName={profile?.displayName || user.name} />
+          <Outlet />
+        </div>
+        {appBar && <MobileAppBar />}
         <OnboardingDialog />
       </div>
     </TooltipProvider>
