@@ -28,7 +28,7 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [13](13-chat-thread-actions-and-theming.md) | Chat thread actions and dark theme | done |
 | [14](14-memory.md) | Memory (extraction, tiers, what-I-remember) | done |
 | [15](15-adaptation.md) | Adaptation (style card, relationship, toggle) | done |
-| [18](18-embeddings.md) | Embeddings (in-browser default, hybrid retrieval) | in-progress |
+| [18](18-embeddings.md) | Embeddings (in-browser default, hybrid retrieval) | done |
 | [16](16-mobile-polish.md) | Mobile polish (safe areas, touch, composer, PWA manifest) | done |
 | [17](17-pwa-install.md) | PWA service worker and install prompt | done |
 | [18](18-mobile-app-bar.md) | Mobile app bar (bottom navigation on phones) | done |

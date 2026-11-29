@@ -1,6 +1,6 @@
 # 18 · Embeddings
 
-> Status: in-progress · Depends on: 00 (section 7 embeddings, 11), 14 · Last updated: 2026-11-29
+> Status: done · Depends on: 00 (section 7 embeddings, 11), 14 · Last updated: 2026-11-29
 
 ## Goal
 Keyword search finds memories that share words; embeddings find memories that share *meaning* ("who takes care of the dog?" should surface "has a beagle named Rex" without the word "care"). This adds semantic retrieval with an in-browser default embedder, an optional provider model per persona, and embeddings that converge lazily instead of via a big migration.
@@ -34,12 +34,20 @@ Keyword search finds memories that share words; embeddings find memories that sh
 - **Persona form**: third `ModelPicker` instance, none-label "In-browser (default)".
 
 ## How it was built
-To be filled when done.
+- **`src/lib/memory/embed.ts`**: `LOCAL_EMBEDDING_MODEL_ID`, a retryable singleton around a dynamic `import('@huggingface/transformers')` (`pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', { dtype: 'q8' })`, mean pooling, normalized), `embedTexts` (never throws — `null` on any failure), `cosineSimilarity`, and `embedderLoaded()` so retrieval never waits on a download.
+- **`retrieve.ts`**: candidates carry `embedding`/`embeddingModel`; `scoreMemory` adds `((cosine + 1) / 2) × 4` only when both sides exist and the maker ids match; `pickStaleForEmbedding` selects the convergence batch.
+- **Data**: `Memory.embedding`/`embeddingModel` parsed from the existing columns; `saveMemoryEmbedding` writes them. `@huggingface/transformers` 4.3.2 added (its onnxruntime-node/protobufjs build scripts disabled in `pnpm-workspace.yaml` — browser-only usage); Vite splits the library into a lazy 543 kB chunk outside the main bundle.
+- **Conversation**: `embedFor` resolves the persona slot — provider (`embedMany` over an OpenAI-compatible connection, id `conn:{connectionId}:{modelId}`) or in-browser; `convergeEmbeddings` embeds up to 8 stale memories per memory pass and 6 per chat open (fire-and-forget); retrieval embeds the query only when the local model is already loaded, otherwise warms it for the next turn.
+- **Persona form**: third `ModelPicker` ("Memory search"), none-label "In-browser (default)".
+- Tests: 11 new (cosine identities, hybrid ranking with boost/mismatch/no-embedding cases, stale selection); 89 total.
 
 ## Acceptance
-- Unit tests: cosine (identical/orthogonal/opposite), hybrid ranking (semantic match beats a keyword-only candidate; stale embeddings get no boost; cap works), `pickStaleForEmbedding` selection.
-- Live check: opening a chat downloads the model once (HF CDN request visible), memories gain embeddings, and retrieval keeps working while it loads (keyword fallback).
-- `npx tsc --noEmit`, `pnpm lint`, `pnpm test`, `npx vite build` pass.
+Verified 2026-11-29 (live, owner's Chrome):
+- **Unit tests (89 total, 11 new)**; `npx tsc --noEmit`, `pnpm lint`, `pnpm test`, `npx vite build` pass; the transformers chunk stays out of the main bundle.
+- **Model download**: first chat open fetched `Xenova/all-MiniLM-L6-v2` (config, tokenizer, quantized ONNX) from the HF CDN; later loads came from cache (no repeat downloads).
+- **Vectors stored**: both live memories carry 384-dim vectors with `embeddingModel = local:Xenova/all-MiniLM-L6-v2`, read straight from Appwrite.
+- **Retrieval**: asked "any tips for keeping a pet happy in my new city?" — no keyword overlap with either memory — and both were retrieved; Kaisen answered "Familiar scents. Bring a blanket or toy that smells like home." with the style layer still active.
+- **Not verified:** provider embedding models (OpenRouter/xAI/Groq have no embedding endpoints; needs an Azure or OpenAI-compatible connection — Azure is unverified since spec 06), WebGPU vs WASM timing, and phone performance.
 
 ## Open questions / follow-ups
 - Measure a multilingual embedder (download size, phone speed) — section 17's open question — and make the local model id a settings choice.
