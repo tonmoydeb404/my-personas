@@ -68,11 +68,14 @@ export function PersonaFields({
   const [modelId, setModelId] = useState(persona?.chatModel?.modelId ?? '')
   const [memoryConnectionId, setMemoryConnectionId] = useState(persona?.memoryModel?.connectionId ?? '')
   const [memoryModelId, setMemoryModelId] = useState(persona?.memoryModel?.modelId ?? '')
+  const [embeddingConnectionId, setEmbeddingConnectionId] = useState(persona?.embeddingModel?.connectionId ?? '')
+  const [embeddingModelId, setEmbeddingModelId] = useState(persona?.embeddingModel?.modelId ?? '')
   const [isolated, setIsolated] = useState(persona?.isolated ?? false)
   const [error, setError] = useState<string | null>(null)
   // Fall back to the first connection when none is chosen yet (or the chosen one was deleted).
   const activeConnection = connections.find((c) => c.id === connectionId) ?? connections.at(0)
   const memoryActiveConnection = connections.find((c) => c.id === memoryConnectionId) ?? connections.at(0)
+  const embeddingActiveConnection = connections.find((c) => c.id === embeddingConnectionId) ?? connections.at(0)
   const saving = create.isPending || update.isPending
 
   const handleSubmit = async (event: FormEvent) => {
@@ -86,6 +89,10 @@ export function PersonaFields({
       // An empty background model means "same as the chat model" (spec 14).
       memoryModel: memoryActiveConnection && memoryModelId.trim()
         ? { connectionId: memoryActiveConnection.id, modelId: memoryModelId.trim() }
+        : null,
+      // An empty embedding model means the in-browser embedder (spec 18).
+      embeddingModel: embeddingActiveConnection && embeddingModelId.trim()
+        ? { connectionId: embeddingActiveConnection.id, modelId: embeddingModelId.trim() }
         : null,
       isolated,
     }
@@ -191,6 +198,24 @@ export function PersonaFields({
                 />
                 <FieldDescription>
                   Runs summaries and memory extraction between chats. Keep it cheap — it works in the background.
+                </FieldDescription>
+              </FieldSet>
+              <FieldSet>
+                <FieldLegend variant="label">Memory search</FieldLegend>
+                <ModelPicker
+                  id={`${id}-embedding`}
+                  label="Model name"
+                  connections={connections}
+                  connectionId={embeddingConnectionId}
+                  onConnectionIdChange={setEmbeddingConnectionId}
+                  modelId={embeddingModelId}
+                  onModelIdChange={setEmbeddingModelId}
+                  noneLabel="In-browser (default)"
+                  noneDescription="Memories are embedded on this device."
+                />
+                <FieldDescription>
+                  Embeds memories so search matches by meaning. In-browser is free and stays on-device; pick a
+                  provider that offers an embedding model (for example Azure or an OpenAI-compatible endpoint).
                 </FieldDescription>
               </FieldSet>
               <Field>

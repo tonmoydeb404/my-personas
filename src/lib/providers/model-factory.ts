@@ -1,6 +1,6 @@
 import { createGroq } from '@ai-sdk/groq'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
-import type { LanguageModel } from 'ai'
+import type { EmbeddingModel, LanguageModel } from 'ai'
 import { PROVIDERS } from './registry'
 import type { ProviderId } from './provider'
 
@@ -35,4 +35,29 @@ export function createChatModel(params: {
       : { apiKey, ...(provider === 'openrouter' ? { headers: { 'X-Title': 'Personas' } } : {}) }),
   })
   return client.chatModel(modelId)
+}
+
+/**
+ * Builds an AI SDK embedding model for a saved connection (spec 18), for personas whose
+ * memory search uses a provider instead of the in-browser embedder. Same OpenAI-compatible
+ * path as chat; Groq has no embedding endpoint, so a Groq connection here would fail at call
+ * time — the persona form's description says to pick a provider that offers embeddings.
+ */
+export function createEmbeddingModel(params: {
+  provider: ProviderId
+  baseUrl: string
+  apiKey: string
+  modelId: string
+}): EmbeddingModel {
+  const { provider, apiKey, modelId } = params
+  const base = params.baseUrl.replace(/\/+$/, '')
+  const definition = PROVIDERS[provider]
+  const client = createOpenAICompatible({
+    name: provider,
+    baseURL: provider === 'azure' ? `${base}/openai/v1` : base,
+    ...(definition.authHeader === 'api-key'
+      ? { headers: { 'api-key': apiKey } }
+      : { apiKey }),
+  })
+  return client.embeddingModel(modelId)
 }

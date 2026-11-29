@@ -1,4 +1,5 @@
-/** Memory pipeline (specs 14, 15): vocabulary, extraction, retrieval, measured style card. */
+/** Memory pipeline (specs 14, 15, 18): vocabulary, extraction, embeddings, retrieval, style card. */
+export * from './embed'
 export * from './extract'
 export * from './pass'
 export * from './retrieve'

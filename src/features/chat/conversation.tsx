@@ -1,3 +1,4 @@
+import { embedMany } from 'ai'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
@@ -40,6 +41,7 @@ import {
   planMemoryPass,
   planSummary,
   resolveChatModel,
+  saveMemoryEmbedding,
   setChatMemoryFields,
   touchMemories,
   useApiKeyReader,
@@ -56,12 +58,23 @@ import {
   useStyleCard,
   useVault,
 } from '#/data'
-import type { Chat, ChatModelResolution, Message as ChatMessage, Persona } from '#/data'
+import type { Chat, ChatModelResolution, Memory, Message as ChatMessage, Persona } from '#/data'
 import { formatDayLabel, formatMessageTime } from '#/lib'
 import { assembleContext, describeChatError, streamBubbles, summarizeChat, typingDelayMs } from '#/lib/chat'
 import type { ChatError } from '#/lib/chat'
-import { extractMemories, renderMemoryLines, renderRelationshipLine, renderStyleLine, retrieveMemories, MEMORY_TOP_K } from '#/lib/memory'
-import { contextWindowFor, createChatModel, PROVIDERS } from '#/lib/providers'
+import {
+  embedderLoaded,
+  embedTexts,
+  extractMemories,
+  LOCAL_EMBEDDING_MODEL_ID,
+  pickStaleForEmbedding,
+  renderMemoryLines,
+  renderRelationshipLine,
+  renderStyleLine,
+  retrieveMemories,
+  MEMORY_TOP_K,
+} from '#/lib/memory'
+import { contextWindowFor, createChatModel, createEmbeddingModel, PROVIDERS } from '#/lib/providers'
 import { ChatMenu } from './chat-menu'
 import { ReplyNotice } from './reply-notice'
 import { SessionDetails } from './session-details'
@@ -142,6 +155,53 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
   }
 
   /**
+   * Embeds texts with the persona's embedding slot (spec 18): a provider model through the
+   * connection, or the in-browser embedder by default. `null` means "not available this time".
+   */
+  const embedFor = async (
+    texts: ReadonlyArray<string>,
+  ): Promise<{ vectors: Array<Array<number>>; id: string } | null> => {
+    if (texts.length === 0) return null
+    if (persona.embeddingModel) {
+      const embedResolution = resolveChatModel(persona.embeddingModel, connections)
+      if (embedResolution.status !== 'ready') return null
+      try {
+        const apiKey = await readApiKey(embedResolution.connection)
+        const model = createEmbeddingModel({
+          provider: embedResolution.connection.provider,
+          baseUrl: embedResolution.connection.baseUrl,
+          apiKey,
+          modelId: embedResolution.modelId,
+        })
+        const { embeddings } = await embedMany({ model, values: [...texts] })
+        return { vectors: embeddings, id: `conn:${embedResolution.connection.id}:${embedResolution.modelId}` }
+      } catch {
+        return null
+      }
+    }
+    const vectors = await embedTexts(texts)
+    return vectors ? { vectors, id: LOCAL_EMBEDDING_MODEL_ID } : null
+  }
+
+  /** The active embedder's id — vectors from a different maker are ignored by scoring (spec 18). */
+  const embedderId = persona.embeddingModel
+    ? `conn:${persona.embeddingModel.connectionId}:${persona.embeddingModel.modelId}`
+    : LOCAL_EMBEDDING_MODEL_ID
+
+  /**
+   * Converges embeddings lazily (spec 18): embeds up to `cap` memories that lack a current
+   * vector and stores them. A model switch just retargets this loop; mismatches are ignored
+   * by scoring until redone.
+   */
+  const convergeEmbeddings = async (memories: ReadonlyArray<Memory>, cap: number) => {
+    const stale = pickStaleForEmbedding(memories, embedderId, cap)
+    if (stale.length === 0) return
+    const result = await embedFor(stale.map((m) => m.text))
+    if (!result || result.vectors.length !== stale.length) return
+    await Promise.all(stale.map((m, i) => saveMemoryEmbedding(m.id, result.vectors[i], result.id)))
+  }
+
+  /**
    * Folds the oldest messages into the rolling summary (spec 11), on the cheap model (spec 14).
    * Best-effort: a failure is silent here and the next pass after the trigger retries, since
    * the cursor never advanced.
@@ -195,6 +255,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
       const ops = await extractMemories({ model, existing: knownAll, messages: plan.chunk })
       await applyMemoryOps({ userId: user.$id, personaId: persona.id, chatId: chat.id, ops, existing: knownAll })
       await setChatMemoryFields(chat.id, { memoryCursor: plan.upToMessageId, memoryLockUntil: null })
+      await convergeEmbeddings(knownAll, 8).catch(() => {})
     } catch {
       memoryFailedAtRef.current = allMessages.length
       await setChatMemoryFields(chat.id, { memoryLockUntil: null }).catch(() => {})
@@ -209,6 +270,15 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
     catchUpRanRef.current = true
     void runMemoryPass(messages).catch(() => {})
   }, [isPending, messages])
+
+  // Embedding convergence on open (spec 18): a few stale memories per visit, then it rests.
+  const embedConvergedRef = useRef(false)
+  useEffect(() => {
+    if (embedConvergedRef.current || !personaMemoriesData) return
+    embedConvergedRef.current = true
+    const known = [...personaMemoriesData.user, ...personaMemoriesData.persona]
+    void convergeEmbeddings(known, 6).catch(() => {})
+  }, [personaMemoriesData])
 
   // Re-measure the style card once per chat open (spec 15); it shifts slowly by design.
   const styleRefreshedRef = useRef(false)
@@ -237,13 +307,22 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
         apiKey,
         modelId,
       })
-      // Memory layers: rank what is stored against what the user just said (spec 14).
+      // Memory layers: rank what is stored against what the user just said (spec 14), with the
+      // semantic boost when the embedder is already loaded (spec 18) — never blocking a reply
+      // on a model download; the open-open convergence warms it instead.
       const query = [...history].reverse().find((m) => m.role === 'user')?.text ?? ''
       const now = new Date()
       const memories = personaMemoriesData ?? { user: [], persona: [] }
-      const userRanked = persona.isolated ? [] : retrieveMemories(memories.user, query, MEMORY_TOP_K.user, now)
-      const personaRanked = retrieveMemories(memories.persona, query, MEMORY_TOP_K.persona, now)
-      const chatRanked = retrieveMemories(chatMemoriesData ?? [], query, MEMORY_TOP_K.chat, now)
+      let queryEmbedding: Array<number> | null = null
+      if (embedderLoaded()) {
+        const embedded = await embedFor([query])
+        queryEmbedding = embedded?.vectors[0] ?? null
+      } else {
+        void embedFor([query]).catch(() => {})
+      }
+      const userRanked = persona.isolated ? [] : retrieveMemories(memories.user, query, MEMORY_TOP_K.user, now, queryEmbedding, embedderId)
+      const personaRanked = retrieveMemories(memories.persona, query, MEMORY_TOP_K.persona, now, queryEmbedding, embedderId)
+      const chatRanked = retrieveMemories(chatMemoriesData ?? [], query, MEMORY_TOP_K.chat, now, queryEmbedding, embedderId)
       void touchMemories([...userRanked, ...personaRanked, ...chatRanked]).catch(() => {})
       // Style adaptation (spec 15): the measured line and relationship hint, unless turned off.
       const adaptationOn = !(profile?.adaptationOff ?? []).includes(persona.id)

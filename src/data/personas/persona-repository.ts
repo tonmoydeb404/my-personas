@@ -11,6 +11,7 @@ type PersonaRow = Models.Row & {
   systemPrompt: string
   chatModel?: string | null
   memoryModel?: string | null
+  embeddingModel?: string | null
   pinned?: boolean | null
   archived?: boolean | null
   isolated?: boolean | null
@@ -26,6 +27,7 @@ function toPersona(row: PersonaRow): Persona {
     systemPrompt: row.systemPrompt,
     chatModel: parseModelRef(row.chatModel),
     memoryModel: parseModelRef(row.memoryModel),
+    embeddingModel: parseModelRef(row.embeddingModel),
     isolated: row.isolated ?? false,
     pinned: row.pinned ?? false,
     createdAt: row.$createdAt,
@@ -40,6 +42,7 @@ function toColumns(input: PersonaInput) {
     systemPrompt: input.systemPrompt,
     chatModel: input.chatModel ? JSON.stringify(input.chatModel) : null,
     memoryModel: input.memoryModel ? JSON.stringify(input.memoryModel) : null,
+    embeddingModel: input.embeddingModel ? JSON.stringify(input.embeddingModel) : null,
     isolated: input.isolated,
   }
 }

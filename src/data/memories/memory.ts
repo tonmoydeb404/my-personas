@@ -14,6 +14,10 @@ export type Memory = {
   confidence: number
   /** Message ids that justify the memory. */
   sources: Array<string>
+  /** The vector from the persona's embedder, once lazily computed (spec 18). */
+  embedding: Array<number> | null
+  /** Which embedder made the vector; vectors from different makers are never compared. */
+  embeddingModel: string | null
   /** Set instead of hard-deleting: `'removed'` when the pass dropped it, or the replacing id. */
   supersededBy: string | null
   /** Set on any user edit; the pass can never touch the row again. */

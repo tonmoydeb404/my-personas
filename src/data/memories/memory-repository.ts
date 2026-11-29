@@ -13,6 +13,8 @@ type MemoryRow = Models.Row & {
   importance?: number | null
   confidence?: number | null
   sources?: string | null
+  embedding?: string | null
+  embeddingModel?: string | null
   supersededBy?: string | null
   userEdited?: boolean | null
   pinned?: boolean | null
@@ -21,6 +23,17 @@ type MemoryRow = Models.Row & {
 }
 
 const { databaseId } = appwriteConfig
+
+function parseEmbedding(raw: string | null | undefined): Array<number> | null {
+  if (!raw) return null
+  try {
+    const value: unknown = JSON.parse(raw)
+    if (!Array.isArray(value)) return null
+    return value.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+  } catch {
+    return null
+  }
+}
 
 function toMemory(row: MemoryRow): Memory {
   let sources: Array<string> = []
@@ -39,6 +52,8 @@ function toMemory(row: MemoryRow): Memory {
     importance: row.importance ?? 3,
     confidence: row.confidence ?? 0.7,
     sources,
+    embedding: parseEmbedding(row.embedding),
+    embeddingModel: row.embeddingModel ?? null,
     supersededBy: row.supersededBy ?? null,
     userEdited: row.userEdited ?? false,
     pinned: row.pinned ?? false,
@@ -139,6 +154,16 @@ export async function editMemory(
 export async function setMemoryPinned(id: string, pinned: boolean): Promise<Memory> {
   const row = await tablesDB.updateRow<MemoryRow>({ databaseId, tableId: TABLES.memories, rowId: id, data: { pinned } })
   return toMemory(row)
+}
+
+/** Stores a memory's vector and the embedder that made it (spec 18). */
+export async function saveMemoryEmbedding(id: string, embedding: Array<number>, embeddingModel: string): Promise<void> {
+  await tablesDB.updateRow<MemoryRow>({
+    databaseId,
+    tableId: TABLES.memories,
+    rowId: id,
+    data: { embedding: JSON.stringify(embedding), embeddingModel },
+  })
 }
 
 /**

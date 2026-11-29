@@ -19,6 +19,7 @@
     "@ai-sdk/groq": "^4.0.88",
     "@ai-sdk/openai-compatible": "^3.0.96",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@huggingface/transformers": "^4.3.2",
     "@khmyznikov/pwa-install": "^0.7.0",
     "@shadcn/react": "^0.3.1",
     "@tailwindcss/vite": "^4.1.18",

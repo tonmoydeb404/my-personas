@@ -31,6 +31,8 @@ export type Persona = {
   chatModel: ModelRef | null
   /** The cheap model for background work (summaries, memory); `null` = same as `chatModel` (spec 14). */
   memoryModel: ModelRef | null
+  /** The embedding model for memory search; `null` = the in-browser embedder (spec 18). */
+  embeddingModel: ModelRef | null
   /** True when the persona must never read the user's global memories (spec 14). */
   isolated: boolean
   pinned: boolean
@@ -44,6 +46,7 @@ export type PersonaInput = {
   systemPrompt: string
   chatModel: ModelRef | null
   memoryModel: ModelRef | null
+  embeddingModel: ModelRef | null
   isolated: boolean
 }
 

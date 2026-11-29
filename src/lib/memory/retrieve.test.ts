@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keywordOverlap, recencyScore, renderMemoryLines, retrieveMemories, scoreMemory } from './retrieve'
+import { keywordOverlap, recencyScore, renderMemoryLines, retrieveMemories, scoreMemory, pickStaleForEmbedding } from './retrieve'
 import type { MemoryCandidate } from './retrieve'
 
 const memory = (overrides: Partial<MemoryCandidate> & { id: string }): MemoryCandidate => ({
@@ -77,5 +77,52 @@ describe('scoreMemory + renderMemoryLines', () => {
     expect(renderMemoryLines([memory({ id: 'a', text: 'Lives in Berlin', kind: 'fact' })])).toEqual([
       '- (fact) Lives in Berlin',
     ])
+  })
+})
+
+describe('hybrid scoring with embeddings (spec 18)', () => {
+  const query = 'who takes care of the dog?'
+
+  it('a semantic match beats a stronger keyword-only candidate', () => {
+    const semantic = memory({
+      id: 'semantic',
+      text: 'completely different words here',
+      importance: 2,
+      embedding: [1, 0, 0],
+      embeddingModel: 'local:X',
+    })
+    const keyword = memory({ id: 'keyword', text: 'takes care of the dog daily', importance: 2 })
+    const ranked = retrieveMemories([semantic, keyword], query, 2, now, [1, 0, 0], 'local:X')
+    expect(ranked[0]?.id).toBe('semantic')
+  })
+
+  it('stale or mismatched embeddings get no boost', () => {
+    const stale = memory({ id: 'stale', text: 'completely different', importance: 3, embedding: [1, 0, 0], embeddingModel: 'other-model' })
+    const plain = memory({ id: 'plain', text: 'unrelated too', importance: 3 })
+    const ranked = retrieveMemories([stale, plain], query, 2, now, [1, 0, 0], 'local:X')
+    // Both are keyword-only: the tiebreak (id order) decides, proving no boost was applied.
+    expect(ranked.map((m) => m.id)).toEqual(['plain', 'stale'])
+  })
+
+  it('scoreMemory adds the boost only on an id match', () => {
+    const base = { id: 'a', text: 'x', kind: 'fact', importance: 3, pinned: false, lastUsedAt: null, useCount: 0, embedding: [1, 0] }
+    const withMatch = scoreMemory({ ...base, embeddingModel: 'local:X' }, query, now, [1, 0], 'local:X')
+    const withoutMatch = scoreMemory({ ...base, embeddingModel: 'other' }, query, now, [1, 0], 'local:X')
+    expect(withMatch).toBeGreaterThan(withoutMatch)
+  })
+})
+
+describe('pickStaleForEmbedding', () => {
+  it('selects memories without a vector or from another embedder, capped', () => {
+    const candidates = [
+      memory({ id: 'fresh', text: 'a', embedding: [1], embeddingModel: 'local:X' }),
+      memory({ id: 'none', text: 'b' }),
+      memory({ id: 'stale', text: 'c', embedding: [1], embeddingModel: 'old' }),
+      memory({ id: 'fresh2', text: 'd', embedding: [1], embeddingModel: 'local:X' }),
+    ]
+    const picked = pickStaleForEmbedding(candidates, 'local:X', 1)
+    expect(picked.map((m) => m.id)).toEqual(['none'])
+    const all = pickStaleForEmbedding(candidates, 'other', 10)
+    expect(all.map((m) => m.id)).toEqual(['fresh', 'none', 'stale', 'fresh2'])
   })
 })
