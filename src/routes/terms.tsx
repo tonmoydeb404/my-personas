@@ -1,8 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { TermsPage } from '#/features/legal'
-import { APP_NAME } from '#/lib'
+import { APP_NAME, publicPageHead } from '#/lib'
 
 export const Route = createFileRoute('/terms')({
-  head: () => ({ meta: [{ title: `Terms of Service · ${APP_NAME}` }] }),
+  head: () =>
+    publicPageHead({
+      title: `Terms of Service · ${APP_NAME}`,
+      description: `The terms for using ${APP_NAME}.`,
+      path: '/terms',
+    }),
   component: TermsPage,
 })
