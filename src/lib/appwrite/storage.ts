@@ -1,4 +1,4 @@
-import { AppwriteException, ID, ImageGravity, Permission, Role } from 'appwrite'
+import { AppwriteException, ID, Permission, Role } from 'appwrite'
 import { storage } from './client'
 import { appwriteConfig } from './config'
 
@@ -6,14 +6,13 @@ import { appwriteConfig } from './config'
  * Persona avatar files (spec 22): upload, delete and build preview URLs. Images are uploaded
  * by the user — the app never generates them — into the public-read `avatars` bucket, so the
  * preview URL works directly in an `<img>`. The file ids are unguessable, which is what makes
- * a public bucket acceptable (see spec 22's decisions).
+ * a public bucket acceptable (see spec 22's decisions). The stored file is already square
+ * (the form crops it in the browser before upload), so it is served as-is: Appwrite Cloud's
+ * free plan rejects image transformations (`getFilePreview` with width/height) with a 403.
  */
 
 /** The biggest image the form accepts; matches the bucket's `maximumFileSize`. */
 export const AVATAR_MAX_BYTES = 4 * 1024 * 1024
-
-/** The preview edge requested from Appwrite, big enough for every avatar size in the app. */
-export const AVATAR_PREVIEW_SIZE = 144
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
@@ -32,15 +31,14 @@ export function validateAvatarFile(file: {
   return null
 }
 
-/** Builds the square-cropped preview URL for an avatar file. Public bucket: no token needed. */
+/**
+ * URL of an avatar's stored file, served as-is (no server-side transformation — see the module
+ * comment). Public bucket: no token needed, so the browser caches it like any image.
+ */
 export function avatarPreviewUrl(fileId: string): string {
-  return storage.getFilePreview({
+  return storage.getFileView({
     bucketId: appwriteConfig.avatarBucketId,
     fileId,
-    width: AVATAR_PREVIEW_SIZE,
-    height: AVATAR_PREVIEW_SIZE,
-    gravity: ImageGravity.Center,
-    quality: 85,
   })
 }
 

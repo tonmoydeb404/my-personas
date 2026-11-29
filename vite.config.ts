@@ -21,12 +21,14 @@ import { nitro } from 'nitro/vite'
  * `wasm-unsafe-eval` is required for the ONNX runtime; `style-src unsafe-inline` covers the
  * inline style attributes the app and its libraries set. `script-src unsafe-inline` is required
  * by TanStack Start's inline SSR bootstrap scripts (no nonce plumbing yet — see spec 21).
+ * `img-src blob:` covers the local object-URL previews of files the user picked (avatar crop,
+ * spec 22).
  */
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self'",
   "connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*",
   'worker-src ' + ["'self'", 'blob:'].join(' '),

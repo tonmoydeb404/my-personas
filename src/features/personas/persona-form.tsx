@@ -45,6 +45,7 @@ import {
 } from '#/lib/appwrite'
 import type { PersonaDraft } from '#/lib/personas'
 import { ModelPicker } from './model-picker'
+import { AvatarCropDialog } from './avatar-crop-dialog'
 import { PersonaGenerator } from './persona-generator'
 
 /**
@@ -101,19 +102,29 @@ export function PersonaFields({
   )
   const [isolated, setIsolated] = useState(persona?.isolated ?? false)
   const [error, setError] = useState<string | null>(null)
-  // Avatar (spec 22): a picked file previews locally and uploads on save; removal only takes
-  // effect on save, so cancelling the form never loses the stored image.
+  // Avatar (spec 22): a picked file is cropped in the browser (avatar-crop), previews locally
+  // via an object URL, and uploads on save; removal only takes effect on save, so cancelling
+  // the form never loses the stored image.
   const existingAvatarId = persona?.avatarId ?? null
+  /** The final image to upload on save — the crop output, or the original for GIFs. */
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  /** The original picked file, held while the crop dialog is open. */
+  const [pickedFile, setPickedFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [removeAvatar, setRemoveAvatar] = useState(false)
   const [avatarError, setAvatarError] = useState<string | null>(null)
   const avatarInputRef = useRef<HTMLInputElement>(null)
-  // Revoke the local object URL when replaced and when the form goes away.
+  // Create and revoke the local preview URL per file (setup creates it, its cleanup revokes
+  // it), so a replaced or gone file never leaves a dead blob URL behind.
   useEffect(() => {
-    if (!avatarPreview) return
-    return () => URL.revokeObjectURL(avatarPreview)
-  }, [avatarPreview])
+    if (!avatarFile) {
+      setAvatarPreview(null)
+      return
+    }
+    const url = URL.createObjectURL(avatarFile)
+    setAvatarPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [avatarFile])
   // Fall back to the first connection when none is chosen yet (or the chosen one was deleted).
   const activeConnection =
     connections.find((c) => c.id === connectionId) ?? connections.at(0)
@@ -140,8 +151,17 @@ export function PersonaFields({
     const problem = validateAvatarFile(file)
     if (problem) return setAvatarError(problem)
     setRemoveAvatar(false)
-    setAvatarFile(file)
-    setAvatarPreview(URL.createObjectURL(file))
+    if (file.type === 'image/gif') {
+      // Canvas re-encoding would drop the animation, so GIFs skip the crop step (spec 22).
+      setAvatarFile(file)
+    } else {
+      setPickedFile(file)
+    }
+  }
+
+  const applyCrop = (cropped: File) => {
+    setPickedFile(null)
+    setAvatarFile(cropped)
   }
 
   const removeChosenAvatar = () => {
@@ -314,6 +334,7 @@ export function PersonaFields({
                     <FieldError>{avatarError}</FieldError>
                     <FieldDescription>
                       Image is optional — JPG, PNG, WebP or GIF up to 4 MB.
+                      You'll pick the crop after choosing a file.
                     </FieldDescription>
                   </FieldGroup>
                 </div>
@@ -458,6 +479,11 @@ export function PersonaFields({
           </Button>
         </div>
       </div>
+      <AvatarCropDialog
+        file={pickedFile}
+        onCropped={applyCrop}
+        onClose={() => setPickedFile(null)}
+      />
     </form>
   )
 }
