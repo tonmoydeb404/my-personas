@@ -37,7 +37,8 @@ and the drafting model chosen inside the card.
   providers' own policies remain the only constraints. Revisited if this ever becomes a problem.
 - No avatar generation, no voice samples, no bubble-style generation (those columns do not exist yet).
 - No dedicated "update with AI" action on the edit page yet — the draft card already fills the
-  fields; a targeted update flow is a follow-up.
+  fields; a targeted update flow is a follow-up. (Addressed by spec 25, which makes the draft card
+  build on the current fields instead.)
 
 ## Decisions
 
@@ -139,5 +140,6 @@ idea → (optional provider web search) → generateText → parsePersonaDraft
 
 - **Verify** xAI Live Search and OpenRouter web plugin bodies against the live APIs.
 - Groq "compound" models have built-in browsing without request options — a follow-up if wanted.
-- An explicit "update with AI" action on the edit page (targeted re-draft of the persona card).
+- ~~An explicit "update with AI" action on the edit page~~ — done differently in spec 25: the draft
+  card now revises the current draft instead of needing a separate action.
 - Generate voice samples when that column exists.

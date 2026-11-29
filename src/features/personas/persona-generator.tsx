@@ -28,6 +28,8 @@ import {
   PERSONA_LIMITS,
   useApiKeyReader,
   useConnections,
+  useProfile,
+  useRememberModel,
   useVault,
 } from '#/data'
 import { describeChatError } from '#/lib/chat'
@@ -40,22 +42,29 @@ import { ModelPicker } from './model-picker'
 const IDEA_LIMIT = 2000
 
 /**
- * The "Draft with AI" card on the new-persona page (spec 20): describe a persona in a sentence
- * and a model of the user's choice fills the form's name, tagline and persona card for review.
- * The drafting model is picked here, inside the card, and is independent of the persona's own
- * model slots below. Nothing saves to Appwrite — the user reviews and saves as usual.
- *
- * Rendered only for creation — the edit modal reuses `PersonaFields` without it.
+ * The "Draft with AI" card on the new-persona and edit-persona pages (spec 20, revised by
+ * spec 25): describe a persona — or a change to the draft already in the fields below — and
+ * a model of the user's choice fills the form's name, tagline and persona card for review.
+ * The current fields always travel along as the existing draft, so short change requests
+ * like "make him older" work without retyping the persona. The drafting model is picked
+ * here, inside the card, is independent of the persona's own model slots, and the card
+ * remembers the last one used (profile settings, spec 25). Nothing saves to Appwrite as a
+ * persona — the user reviews and saves as usual.
  *
  * @param hasFields - true when the form fields hold anything the user typed, so applying a
  *   draft asks before overwriting.
+ * @param current - the draft the fields currently hold, or `null` when they are empty;
+ *   sent to the model so the idea can be a change request.
  */
 export function PersonaGenerator(props: {
   hasFields: boolean
+  current: PersonaDraft | null
   onDraft: (draft: PersonaDraft) => void
 }) {
   const id = useId()
   const { data: connections = [] } = useConnections()
+  const { data: profile } = useProfile()
+  const rememberModel = useRememberModel()
   const [idea, setIdea] = useState('')
   const [webSearch, setWebSearch] = useState(false)
   const [connectionId, setConnectionId] = useState('')
@@ -69,6 +78,18 @@ export function PersonaGenerator(props: {
   const readApiKey = useApiKeyReader()
   const abortRef = useRef<AbortController | null>(null)
   useEffect(() => () => abortRef.current?.abort(), [])
+
+  // Prefill the drafting picker with the last model used in this card (spec 25) once the
+  // connections and profile settings are in — but never over a choice the user already made,
+  // and only when the remembered connection still exists (a stale id must not pair with a
+  // fallback connection).
+  useEffect(() => {
+    const last = profile?.lastModels.draft
+    if (!last || connectionId || modelId) return
+    if (!connections.some((c) => c.id === last.connectionId)) return
+    setConnectionId(last.connectionId)
+    setModelId(last.modelId)
+  }, [connections, profile, connectionId, modelId])
 
   // Falls back to the first connection when none is chosen (or the chosen one was deleted).
   const activeConnection =
@@ -121,9 +142,16 @@ export function PersonaGenerator(props: {
       const next = await generatePersonaCard({
         model,
         idea: idea.trim(),
+        current: props.current,
         provider: activeConnection.provider,
         webSearch: webSupported && webSearch,
         signal: controller.signal,
+      })
+      // The model really ran, so this choice is "last used" even if the user cancels the
+      // overwrite confirm below (spec 25).
+      rememberModel.mutate({
+        section: 'draft',
+        model: { connectionId: activeConnection.id, modelId: modelId.trim() },
       })
       if (props.hasFields) {
         setDraft(next)
@@ -154,14 +182,15 @@ export function PersonaGenerator(props: {
           Draft with AI
         </CardTitle>
         <CardDescription className="text-pretty">
-          Describe the persona and a model fills in the fields below for you to
-          review.
+          {props.current
+            ? 'Describe a change and the model rewrites the fields below, building on what is there.'
+            : 'Describe the persona and a model fills in the fields below for you to review.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <Field>
           <FieldLabel htmlFor={`${id}-idea`} className="sr-only">
-            Describe the persona
+            Describe the persona or the change
           </FieldLabel>
           <Textarea
             id={`${id}-idea`}
@@ -171,7 +200,9 @@ export function PersonaGenerator(props: {
             className="resize-y bg-background leading-relaxed"
             maxLength={IDEA_LIMIT}
             placeholder={
-              'A gruff but caring personal trainer… or the name of a real person, like a celebrity.'
+              props.current
+                ? 'Make him older and more sarcastic… or name another person to start over.'
+                : 'A gruff but caring personal trainer… or the name of a real person, like a celebrity.'
             }
           />
         </Field>
@@ -246,13 +277,13 @@ export function PersonaGenerator(props: {
         <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Replace what you typed?</AlertDialogTitle>
+              <AlertDialogTitle>Apply the new draft?</AlertDialogTitle>
               <AlertDialogDescription>
-                The draft overwrites the name, tagline and persona card below.
+                It replaces the name, tagline and persona card below.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep mine</AlertDialogCancel>
+              <AlertDialogCancel>Keep current</AlertDialogCancel>
               <AlertDialogAction onClick={() => draft && applyDraft(draft)}>
                 Use draft
               </AlertDialogAction>

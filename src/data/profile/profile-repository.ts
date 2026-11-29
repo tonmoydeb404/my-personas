@@ -3,7 +3,7 @@ import type { Models } from 'appwrite'
 import { appwriteConfig, ensureProfile, TABLES, tablesDB } from '#/lib/appwrite'
 import type { AppUser } from '#/lib/appwrite'
 import type { VaultRecord } from '#/lib/vault'
-import { parseProfileSettings, parseVaultRecord } from './profile'
+import { parseLastModels, parseProfileSettings, parseVaultRecord } from './profile'
 import type { Profile, ProfileSettings } from './profile'
 
 type ProfileRow = Models.Row & {
@@ -26,6 +26,7 @@ function toProfile(row: ProfileRow): Profile {
     adaptationOff: Array.isArray(settings.adaptationOff)
       ? settings.adaptationOff.filter((id): id is string => typeof id === 'string')
       : [],
+    lastModels: parseLastModels(settings.lastModels),
   }
 }
 

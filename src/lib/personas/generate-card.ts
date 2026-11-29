@@ -5,7 +5,9 @@ import type { ProviderId } from '../providers'
 /**
  * One-shot persona drafting (spec 20): the user describes a persona in a sentence and the
  * model writes the three fields a persona needs — `name`, `tagline` and the persona card.
- * Runs on the user's own connection exactly like a chat reply does; nothing is saved here.
+ * With an existing draft the idea is a change request against it (spec 25), so revisions
+ * need no full re-description. Runs on the user's own connection exactly like a chat reply
+ * does; nothing is saved here.
  */
 
 /** A persona the model drafted. Plain strings; the UI clamps them before applying. */
@@ -38,6 +40,28 @@ The persona card must cover:
 
 const WEB_SEARCH_RULE = `
 Web results may be attached to this request. Ground the persona in verifiable, current facts about the person or character — their public voice, recent work, how they actually talk — instead of guessing from memory. Never invent events.`
+
+const REVISION_RULE = `
+An existing draft is provided. Treat the idea as a change request against that draft: apply exactly what the idea asks, keep everything else — facts, voice, relationships, structure — unchanged, and still reply with the full JSON object for the revised persona.`
+
+/**
+ * Builds the system prompt and user prompt for one draft (spec 20/25). Extracted as a pure
+ * function so the revision wording is testable without mocking the AI SDK. With `current`, the
+ * idea is framed as a change request against the existing draft (spec 25) — "make him older"
+ * keeps the rest of the card instead of drafting from scratch.
+ */
+export function buildDraftPrompt(params: {
+  idea: string
+  current?: PersonaDraft | null
+  webSearch: boolean
+}): { system: string; prompt: string } {
+  const revision = params.current ? REVISION_RULE : ''
+  const system = `${DRAFT_SYSTEM}${revision}${params.webSearch ? WEB_SEARCH_RULE : ''}`
+  const prompt = params.current
+    ? `The persona's current draft:\n${JSON.stringify(params.current)}\n\nThe user's change request:\n${params.idea}\n\nApply the change to the draft. Reply with the JSON object only.`
+    : `The user's idea:\n${params.idea}\n\nDraft the persona. Reply with the JSON object only.`
+  return { system, prompt }
+}
 
 /**
  * Extra request-body fields that turn on a provider's web search for one call (spec 20).
@@ -83,7 +107,9 @@ export function parsePersonaDraft(raw: string): PersonaDraft | null {
 }
 
 /**
- * Drafts a persona from `idea` on the given model (spec 20). With `webSearch`, the provider's
+ * Drafts a persona from `idea` on the given model (spec 20). With `current` (spec 25), the idea
+ * is treated as a change request against that existing draft, so one-line revisions like
+ * "make him older" work without retyping the persona. With `webSearch`, the provider's
  * web search runs server-side and its results reach the model as attachments, so real people
  * come out current. Throws `DraftParseError` when the reply cannot be read; other errors come
  * from the request itself (describe them with `describeChatError`).
@@ -91,16 +117,21 @@ export function parsePersonaDraft(raw: string): PersonaDraft | null {
 export async function generatePersonaCard(params: {
   model: LanguageModel
   idea: string
+  /** The existing draft to revise, when the fields already hold one (spec 25). */
+  current?: PersonaDraft | null
   provider: ProviderId
   webSearch: boolean
   signal?: AbortSignal
 }): Promise<PersonaDraft> {
+  const { system, prompt } = buildDraftPrompt({
+    idea: params.idea,
+    current: params.current,
+    webSearch: params.webSearch,
+  })
   const { text } = await generateText({
     model: params.model,
-    system: params.webSearch
-      ? `${DRAFT_SYSTEM}${WEB_SEARCH_RULE}`
-      : DRAFT_SYSTEM,
-    prompt: `The user's idea:\n${params.idea}\n\nDraft the persona. Reply with the JSON object only.`,
+    system,
+    prompt,
     ...(params.webSearch
       ? { providerOptions: webSearchProviderOptions(params.provider) }
       : {}),

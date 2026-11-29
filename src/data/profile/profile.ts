@@ -1,7 +1,53 @@
+import type { ModelRef } from '../personas/persona'
 import type { VaultRecord } from '#/lib/vault'
 
 /** Contents of `profiles.settings`. Only the keys the app reads are typed. */
-export type ProfileSettings = { onboardedAt?: string; adaptationOff?: string[] } & Record<string, unknown>
+export type ProfileSettings = {
+  onboardedAt?: string
+  adaptationOff?: string[]
+  /** Last model used per picker section (spec 25) — pickers prefill from it. */
+  lastModels?: LastModels
+} & Record<string, unknown>
+
+/** The sections that pick a model; each remembers the last one used there (spec 25). */
+export type LastModelSection = 'draft' | 'chat' | 'memory' | 'embedding'
+
+/** Section -> the `{connectionId, modelId}` last used there. */
+export type LastModels = Partial<Record<LastModelSection, ModelRef>>
+
+/** Sections the app knows, for validating stored `lastModels` keys. */
+const LAST_MODEL_SECTIONS: Array<LastModelSection> = [
+  'draft',
+  'chat',
+  'memory',
+  'embedding',
+]
+
+/**
+ * Reads `settings.lastModels`. Entries with a missing connection or model id (or unknown
+ * section keys) are dropped; anything unreadable becomes an empty record.
+ */
+export function parseLastModels(raw: unknown): LastModels {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {}
+  const result: LastModels = {}
+  for (const section of LAST_MODEL_SECTIONS) {
+    const value = (raw as Record<string, unknown>)[section]
+    if (
+      typeof value === 'object' &&
+      value !== null &&
+      typeof (value as Record<string, unknown>).connectionId === 'string' &&
+      (value as Record<string, unknown>).connectionId &&
+      typeof (value as Record<string, unknown>).modelId === 'string' &&
+      (value as Record<string, unknown>).modelId
+    ) {
+      result[section] = {
+        connectionId: (value as Record<string, unknown>).connectionId as string,
+        modelId: (value as Record<string, unknown>).modelId as string,
+      }
+    }
+  }
+  return result
+}
 
 /** The user's profile row (architecture section 5). */
 export type Profile = {
@@ -15,6 +61,8 @@ export type Profile = {
   onboardedAt: string | null
   /** Personas whose style adaptation is turned off (spec 15). */
   adaptationOff: Array<string>
+  /** Last model used per picker section (spec 25); pickers prefill from it. */
+  lastModels: LastModels
 }
 
 /** Reads the `settings` column. Anything that is not a JSON object becomes an empty object. */

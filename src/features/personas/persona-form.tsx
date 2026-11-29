@@ -35,6 +35,8 @@ import {
   PERSONA_LIMITS,
   useConnections,
   useCreatePersona,
+  useProfile,
+  useRememberModel,
   useUpdatePersona,
 } from '#/data'
 import type { Persona } from '#/data'
@@ -77,6 +79,8 @@ export function PersonaFields({
   const onCancel = () => router.history.back()
   const create = useCreatePersona()
   const update = useUpdatePersona(persona?.id ?? '')
+  const { data: profile } = useProfile()
+  const rememberModel = useRememberModel()
   const id = useId()
   const [name, setName] = useState(persona?.name ?? '')
   const [tagline, setTagline] = useState(persona?.tagline ?? '')
@@ -125,6 +129,44 @@ export function PersonaFields({
     setAvatarPreview(url)
     return () => URL.revokeObjectURL(url)
   }, [avatarFile])
+  // Create page only: prefill still-empty model slots with the last models used there
+  // (spec 25). The edit page stays prefilled from the persona — it *is* the remembered
+  // choice, and saving refreshes the memory. Each slot prefills atomically (connection and
+  // model together, only while nothing is chosen), so a picked connection never ends up
+  // paired with another connection's model, and a deleted connection is never prefilled.
+  useEffect(() => {
+    if (persona || !profile) return
+    const last = profile.lastModels
+    const connectionExists = (connection: string) =>
+      connections.some((c) => c.id === connection)
+    if (!connectionId && last.chat && connectionExists(last.chat.connectionId)) {
+      setConnectionId(last.chat.connectionId)
+      setModelId(last.chat.modelId)
+    }
+    if (
+      !memoryConnectionId &&
+      last.memory &&
+      connectionExists(last.memory.connectionId)
+    ) {
+      setMemoryConnectionId(last.memory.connectionId)
+      setMemoryModelId(last.memory.modelId)
+    }
+    if (
+      !embeddingConnectionId &&
+      last.embedding &&
+      connectionExists(last.embedding.connectionId)
+    ) {
+      setEmbeddingConnectionId(last.embedding.connectionId)
+      setEmbeddingModelId(last.embedding.modelId)
+    }
+  }, [
+    persona,
+    profile,
+    connections,
+    connectionId,
+    memoryConnectionId,
+    embeddingConnectionId,
+  ])
   // Fall back to the first connection when none is chosen yet (or the chosen one was deleted).
   const activeConnection =
     connections.find((c) => c.id === connectionId) ?? connections.at(0)
@@ -139,6 +181,12 @@ export function PersonaFields({
     name.trim() !== '' ||
     tagline.trim() !== '' ||
     systemPrompt !== DEFAULT_PERSONA_PROMPT
+  // The fields as a draft for the generator (spec 25): the saved persona on the edit page,
+  // whatever is typed or previously drafted on create. `null` while only the default
+  // template is there — boilerplate is not a draft and would anchor the model on filler.
+  const currentDraft: PersonaDraft | null = fieldsTouched
+    ? { name: name.trim(), tagline: tagline.trim(), systemPrompt }
+    : null
   const applyDraft = (draft: PersonaDraft) => {
     setName(draft.name)
     setTagline(draft.tagline)
@@ -223,6 +271,29 @@ export function PersonaFields({
       const saved = persona
         ? await update.mutateAsync(input)
         : await create.mutateAsync(input)
+      // Remember the models just used (spec 25), so the next create page prefills them.
+      // Fire-and-forget: a failed write only costs the prefill, never the save.
+      if (activeConnection && modelId.trim())
+        rememberModel.mutate({
+          section: 'chat',
+          model: { connectionId: activeConnection.id, modelId: modelId.trim() },
+        })
+      if (memoryActiveConnection && memoryModelId.trim())
+        rememberModel.mutate({
+          section: 'memory',
+          model: {
+            connectionId: memoryActiveConnection.id,
+            modelId: memoryModelId.trim(),
+          },
+        })
+      if (embeddingActiveConnection && embeddingModelId.trim())
+        rememberModel.mutate({
+          section: 'embedding',
+          model: {
+            connectionId: embeddingActiveConnection.id,
+            modelId: embeddingModelId.trim(),
+          },
+        })
       // The stored image is deleted only after the row points away from it (best effort).
       if (originalAvatarId && avatarId !== originalAvatarId)
         void deleteAvatarImage(originalAvatarId)
@@ -250,7 +321,11 @@ export function PersonaFields({
       <div className="thin-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-6 md:px-6">
         <FieldGroup className="mx-auto max-w-6xl">
           {drafting && (
-            <PersonaGenerator hasFields={fieldsTouched} onDraft={applyDraft} />
+            <PersonaGenerator
+              hasFields={fieldsTouched}
+              current={currentDraft}
+              onDraft={applyDraft}
+            />
           )}
 
           <div className="grid min-w-0 items-start gap-5 @3xl/field-group:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
