@@ -553,8 +553,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                                       <CornerUpLeftIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                                       <span className="line-clamp-2 break-words">{quoted.text}</span>
                                     </div>
-                                  )}
-                                  <BubbleContent
+                                  )}                                  <BubbleContent
                                     className={cn(
                                       'text-base shadow-soft',
                                       startsRun && (out ? 'rounded-tr-sm' : 'rounded-tl-sm'),
@@ -582,32 +581,32 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                                       </span>
                                     )}
                                   </BubbleContent>
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        aria-label={`Message actions: ${msg.text.slice(0, 30)}`}
+                                        className={cn(
+                                          'absolute top-1 opacity-0 focus-visible:opacity-100 group-hover/msg:opacity-100',
+                                          out ? 'left-1' : 'right-1',
+                                        )}
+                                      >
+                                        <EllipsisVerticalIcon />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align={out ? 'end' : 'start'}>
+                                      <DropdownMenuItem onSelect={() => setReplyTo(msg)}>
+                                        <CornerUpLeftIcon data-icon="inline-start" /> Reply
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem
+                                        onSelect={() => void navigator.clipboard.writeText(msg.text).catch(() => {})}
+                                      >
+                                        <CopyIcon data-icon="inline-start" /> Copy
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
                                 </Bubble>
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon-sm"
-                                      aria-label={`Message actions: ${msg.text.slice(0, 30)}`}
-                                      className={cn(
-                                        'absolute top-0 opacity-0 focus-visible:opacity-100 group-hover/msg:opacity-100',
-                                        out ? '-left-9' : '-right-9',
-                                      )}
-                                    >
-                                      <EllipsisVerticalIcon />
-                                    </Button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align={out ? 'end' : 'start'}>
-                                    <DropdownMenuItem onSelect={() => setReplyTo(msg)}>
-                                      <CornerUpLeftIcon data-icon="inline-start" /> Reply
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      onSelect={() => void navigator.clipboard.writeText(msg.text).catch(() => {})}
-                                    >
-                                      <CopyIcon data-icon="inline-start" /> Copy
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
                               </div>
                             </MessageContent>
                           </Message>
