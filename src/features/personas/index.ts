@@ -1,6 +1,6 @@
-/** Personas feature: sidebar (desktop), list (mobile), the create page and the edit modal. */
-export * from './edit-persona-dialog'
+/** Personas feature: sidebar (desktop), list (mobile), the create and edit pages. */
 export * from './model-picker'
+export * from './persona-edit-page'
 export * from './persona-form'
 export * from './persona-generator'
 export * from './persona-list'

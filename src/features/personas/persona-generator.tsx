@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { SparklesIcon } from 'lucide-react'
 import {
   Button,
   Card,
@@ -147,9 +148,12 @@ export function PersonaGenerator(props: {
   }
 
   return (
-    <Card className="@container">
+    <Card className="@container border-brand/30 bg-brand-soft/50">
       <CardHeader>
-        <CardTitle>Draft with AI</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <SparklesIcon className="size-5 text-brand" aria-hidden />
+          Draft with AI
+        </CardTitle>
         <CardDescription className="text-pretty">
           Describe the persona and a model fills the fields below for you to
           review.
@@ -225,7 +229,6 @@ export function PersonaGenerator(props: {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button
             type="button"
-            variant="outline"
             disabled={!canDraft}
             onClick={() => void handleDraft()}
           >

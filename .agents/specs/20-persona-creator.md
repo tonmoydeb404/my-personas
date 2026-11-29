@@ -8,25 +8,27 @@ Writing a good persona card by hand is the hardest part of creating a persona. T
 to describe what they want in one line ("a gruff personal trainer", "Taylor Swift") and have the AI
 draft the name, tagline and persona card for them. For real people or known characters, the draft
 should use fresh facts pulled from the provider's web search, not just the model's training data.
-The New Persona page presents this as a wide, organised layout (settings-style cards), not a centred
-strip, with the drafting model chosen inside the card.
+Creating and editing happen in a full-width workspace with the Draft-with-AI card front and centre,
+and the drafting model chosen inside the card.
 
 ## Scope
 
 **In:**
 
-- A "Draft with AI" card at the top of the New Persona page (`PersonaFields`) with an idea box.
-- A drafting-model picker inside that card: the user chooses the connection and model that generate
-  the persona (owner request, 2026-11-29), independent of the persona's own model slots.
+- A "Draft with AI" hero card on the create page, with an idea box and a drafting-model picker
+  (connection + model inside the card, independent of the persona's model slots — owner request,
+  2026-11-29).
 - One-shot generation through that connection, producing `name`, `tagline` and `systemPrompt`.
 - A "search the web" checkbox, available when the drafting connection's provider supports web search
   from a chat request (xAI Live Search, OpenRouter web plugin); other providers fall back to the
   model's own knowledge, with the UI saying so.
 - Draft applies to the existing form fields for review and editing; an overwrite confirm protects
   anything the user already typed. Nothing is saved to Appwrite until the user saves as usual.
+- **Editing is a page, not a dialog** (owner request, 2026-11-29): `/app/$personaId/edit` shows the
+  same workspace prefilled, so AI-updating can be added later without a new layout.
 - A per-provider `webSearch` capability flag in the provider registry.
-- Page layout: muted wide body like the settings pages, section cards, two-column grid on wide
-  containers with a sticky model card; the same form stacks inside the narrow edit modal.
+- Full-width layout: the workspace uses the whole content pane; a sticky rail holds the models and
+  the save button.
 
 **Out (deliberately):**
 
@@ -34,21 +36,25 @@ strip, with the drafting model chosen inside the card.
   unregulated in-app, exactly like manual creation today; the Terms' acceptable-use section and the
   providers' own policies remain the only constraints. Revisited if this ever becomes a problem.
 - No avatar generation, no voice samples, no bubble-style generation (those columns do not exist yet).
-- No editing-existing-persona-with-AI (the same section can be reused there later).
+- No dedicated "update with AI" action on the edit page yet — the draft card already fills the
+  fields; a targeted update flow is a follow-up.
 
 ## Decisions
 
-| Decision                                                                                                                                                                     | Why                                                                                                                                                                                                              | Rejected alternatives                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Generator lives on the New Persona page and fills the existing fields                                                                                                        | One page, one mental model; the user reviews and edits before saving (same spirit as "memory is visible and editable")                                                                                           | A separate creation flow, or a wizard                                                                  |
-| The generator has its **own** drafting-model picker (owner, 2026-11-29)                                                                                                      | The model that drafts need not be the model that chats; the owner wants to choose the generation model explicitly                                                                                                | Reusing the persona's chat-model slot for drafting                                                     |
-| Ask for JSON in the prompt and parse tolerantly (first `{` to last `}`)                                                                                                      | Works on every OpenAI-compatible endpoint; structured output and tool calling are not supported everywhere                                                                                                       | AI SDK structured output / tool-call drafting                                                          |
-| Web search through provider request options, not a scraping backend                                                                                                          | The app is client-only by principle 1; xAI and OpenRouter both accept search options in the chat body, which our OpenAI-compatible factory can pass through (`providerOptions` are merged into the request body) | A server-side search proxy (violates the no-AI-server principle)                                       |
-| `webSearch: boolean` capability on the provider definition                                                                                                                   | Lets the UI enable the checkbox and describe the behaviour per provider; unknown to other providers stays `undefined`                                                                                            | Hard-coding provider checks in the feature                                                             |
-| Draft overwrites fields only after a confirm when they hold user content                                                                                                     | Drafting must never silently destroy typed work                                                                                                                                                                  | Auto-overwrite, or diff view                                                                           |
-| Page layout follows the settings pattern: muted wide body, section cards, two-column grid with a sticky model card (owner, 2026-11-29: the centred 560px strip wasted space) | Uses desktop space and groups identity vs configuration; consistent with settings pages                                                                                                                          | One centred column                                                                                     |
-| Responsive split via **container queries** on `FieldGroup`'s `@container/field-group`, not media queries                                                                     | `PersonaFields` is shared with the 448px edit modal, so the container's width must decide the layout, not the viewport; container queries are Baseline widely available and the stacked layout is the default    | `md:`-style media queries (they would split the form inside the modal too)                             |
-| Owner decision (2026-11-29): no real-person guardrail in this feature                                                                                                        | Keeps manual and AI creation symmetric; provider policies and Terms already cover misuse                                                                                                                         | Light guardrail (fan-imitation notice, refuse deceptive personas), strict public-figure-only blocklist |
+| Decision                                                                                                                          | Why                                                                                                                                                                                                                                        | Rejected alternatives                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Generator lives on the create page and fills the existing fields                                                                  | One page, one mental model; the user reviews and edits before saving (same spirit as "memory is visible and editable")                                                                                                                     | A separate creation flow, or a wizard                                                                  |
+| The generator has its **own** drafting-model picker (owner, 2026-11-29)                                                           | The model that drafts need not be the model that chats; the owner wants to choose the generation model explicitly                                                                                                                          | Reusing the persona's chat-model slot for drafting                                                     |
+| Edit is a **page** (`/app/$personaId/edit`), not the old modal (owner, 2026-11-29)                                                | The editor then shares the full workspace, including Draft with AI, so "update this persona with AI" later is the same surface; `useEditPersona()` keeps its signature (now navigates), so the five chat-feature call sites did not change | Keeping `ResponsiveDialog` (too narrow for a workspace; no room for drafting)                          |
+| Full-width workspace, no centred container (owner feedback, 2026-11-29)                                                           | The content pane is wide; a centred strip wasted it. Identity card stretches, model rail is fixed-width and sticky                                                                                                                         | A centred `max-w` column                                                                               |
+| Draft card is the visual hero: brand-tinted surface (`border-brand/30 bg-brand-soft/50`), sparkle, primary "Draft persona" button | It is the creative entry point; the page should feel like making something                                                                                                                                                                 | Same styling as the other cards                                                                        |
+| Ask for JSON in the prompt and parse tolerantly (first `{` to last `}`)                                                           | Works on every OpenAI-compatible endpoint; structured output and tool calling are not supported everywhere                                                                                                                                 | AI SDK structured output / tool-call drafting                                                          |
+| Web search through provider request options, not a scraping backend                                                               | The app is client-only by principle 1; xAI and OpenRouter both accept search options in the chat body, which our OpenAI-compatible factory can pass through (`providerOptions` are merged into the request body)                           | A server-side search proxy (violates the no-AI-server principle)                                       |
+| `webSearch: boolean` capability on the provider definition                                                                        | Lets the UI enable the checkbox and describe the behaviour per provider; unknown to other providers stays `undefined`                                                                                                                      | Hard-coding provider checks in the feature                                                             |
+| Draft overwrites fields only after a confirm when they hold user content                                                          | Drafting must never silently destroy typed work                                                                                                                                                                                            | Auto-overwrite, or diff view                                                                           |
+| Responsive split via **container queries** on `FieldGroup`'s `@container/field-group`, not media queries                          | The container's width is what actually matters, and container queries are Baseline widely available; the stacked layout is the safe default                                                                                                | `md:`-style media queries                                                                              |
+| Sessions pane hides on phones while the editor is open (same rule as for an open chat)                                            | The mobile flow is one pane at a time                                                                                                                                                                                                      | Showing the list beside the editor                                                                     |
+| Owner decision (2026-11-29): no real-person guardrail in this feature                                                             | Keeps manual and AI creation symmetric; provider policies and Terms already cover misuse                                                                                                                                                   | Light guardrail (fan-imitation notice, refuse deceptive personas), strict public-figure-only blocklist |
 
 ## Design
 
@@ -72,16 +78,20 @@ strip, with the drafting model chosen inside the card.
 
 ### UI (`src/features/personas/`)
 
-- `persona-generator.tsx` — the "Draft with AI" `Card`: idea textarea (≤ 2000 chars); below it a
-  two-column row (wide containers) with the web-search checkbox and a `ModelPicker` for the drafting
-  model; then the "Draft persona" button with blocked-state hints (no connection / no model / locked
-  vault). Errors go through `describeChatError`; applying a draft clamps to `PERSONA_LIMITS` and, if
-  any field differs from its default, an `AlertDialog` asks "Replace what you typed?" first.
+- `persona-generator.tsx` — the "Draft with AI" hero `Card` (`border-brand/30 bg-brand-soft/50`,
+  sparkle in the title): idea textarea (≤ 2000 chars); a two-column row on wide cards with the
+  web-search checkbox and a `ModelPicker` for the drafting model; a primary "Draft persona" button
+  with blocked-state hints (no connection / no model / locked vault). Errors go through
+  `describeChatError`; applying a draft clamps to `PERSONA_LIMITS` and, if any field differs from
+  its default, an `AlertDialog` asks "Replace what you typed?" first.
 - `persona-form.tsx` — `PersonaFields` renders a `FieldGroup` containing: the generator (when
-  `drafting`), then a grid `@3xl/field-group:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]` with the
-  "Persona" card (name, tagline, persona card) and the sticky "Model" card (chat model, background
-  model, memory search, isolated), then the save button. `PersonaForm` wraps it in the muted,
-  `max-w-[920px]` body like `SettingsPageShell`.
+  `drafting`), then a grid `@3xl/field-group:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]` with
+  the "Persona" card (name, tagline, persona card) and the sticky "Model" rail (chat model,
+  background model, memory search, isolated, validation error, save button — full-width in the
+  rail). Used by both the create page and the edit page.
+- `persona-edit-page.tsx` — `PersonaEditPage` (route `/app/$personaId/edit`) and `useEditPersona`,
+  which now navigates instead of opening a modal. Desktop keeps the sessions pane beside the
+  editor; on phones the editor is its own screen.
 - `model-picker.tsx` — the connection + model row extracted from the form (shared by the persona's
   model slots and the drafting picker).
 
@@ -101,28 +111,32 @@ idea → (optional provider web search) → generateText → parsePersonaDraft
   OpenRouter web plugin), `DraftParseError`.
 - `src/lib/providers/provider.ts` + `registry.ts`: optional `webSearch` capability flag, true for
   `xai` and `openrouter`.
-- `src/features/personas/persona-generator.tsx` (new): the "Draft with AI" card with its own
+- `src/features/personas/persona-generator.tsx` (new): the hero Draft card with its own
   drafting-model picker, web-search checkbox (disabled with an explanation on providers without the
-  flag), "Draft persona" button composing `Spinner`, blocked-state hints, overwrite-confirm
+  flag), primary "Draft persona" button composing `Spinner`, blocked-state hints, overwrite-confirm
   `AlertDialog`, errors through `describeChatError`, abort on unmount.
 - `src/features/personas/model-picker.tsx` (new): `ModelPicker` + the `NO_MODEL`/`CUSTOM_MODEL`
   values, extracted from the form.
-- `src/features/personas/persona-form.tsx`: `drafting` prop on `PersonaFields` (only the create page
-  passes it), two-column card grid on wide containers with a sticky model card, muted wide page body
-  in `PersonaForm`.
-- Route unchanged: `app.personas.new.tsx` → `PersonaForm` → `PersonaFields drafting`.
+- `src/features/personas/persona-form.tsx`: `PersonaFields` shared by create and edit; full-width
+  two-column workspace with a sticky model rail holding the save button; `drafting` prop.
+- `src/features/personas/persona-edit-page.tsx` (new) + `src/routes/app.$personaId.edit.tsx` (new):
+  the edit page; `edit-persona-dialog.tsx` deleted; `EditPersonaProvider` removed from
+  `app.$personaId.tsx`.
+- `src/features/chat/session-list.tsx`: hides on phones when the editor pane is open, like for an
+  open chat.
 
 ## Acceptance
 
 - `npx tsc --noEmit`, `pnpm lint`, `pnpm test` (10 tests in `generate-card.test.ts`), and
   `npx vite build` pass (2026-11-29). The built CSS contains the container queries
   (`@container field-group (width>=48rem)` and `@container (width>=42rem)`).
-- Browser check with a live connection still to do: two columns on the page and a single column in
-  the edit modal; drafting fills the fields; the drafting-model picker drives generation; typed
-  fields survive unless confirmed; locked vault shows the hint.
+- Browser check with a live connection still to do: full-width workspace on desktop; drafting fills
+  the fields on both create and edit; the drafting-model picker drives generation; typed fields
+  survive unless confirmed; locked vault shows the hint; edit page reachable from the chat menu.
 
 ## Open questions / follow-ups
 
 - **Verify** xAI Live Search and OpenRouter web plugin bodies against the live APIs.
 - Groq "compound" models have built-in browsing without request options — a follow-up if wanted.
-- Reuse the generator in the edit-persona dialog, and generate voice samples when that column exists.
+- An explicit "update with AI" action on the edit page (targeted re-draft of the persona card).
+- Generate voice samples when that column exists.

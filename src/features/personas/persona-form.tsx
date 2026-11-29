@@ -36,13 +36,13 @@ import { ModelPicker } from './model-picker'
 import { PersonaGenerator } from './persona-generator'
 
 /**
- * The create/edit fields and save button, with no page chrome, so the page and the edit modal
- * (spec 13) share one form. Pass `persona` to edit; omit it to create.
+ * The create/edit fields and save button, with no page chrome, so the create page and the edit
+ * page (spec 20) share one form. Pass `persona` to edit; omit it to create.
  * The "persona card" is the system prompt sent with every message (architecture section 9).
  *
- * Layout: on a wide container (the create page) the fields split into a persona card and a
- * sticky model card; in the narrow edit modal the same markup stacks (container queries, so the
- * modal's width decides — not the viewport).
+ * Layout: a full-width creation workspace. On wide containers the fields split into a persona
+ * card (identity) and a sticky rail card (models + save); narrow containers stack them, which is
+ * what phones get (container queries — the container decides, not the viewport).
  *
  * @param onSaved - called with the saved persona; by default opens that persona's chats.
  */
@@ -164,7 +164,7 @@ export function PersonaFields({
           <PersonaGenerator hasFields={fieldsTouched} onDraft={applyDraft} />
         )}
 
-        <div className="grid min-w-0 items-start gap-5 @3xl/field-group:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]">
+        <div className="grid min-w-0 items-start gap-5 @3xl/field-group:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
           <Card>
             <CardHeader>
               <CardTitle>Persona</CardTitle>
@@ -305,26 +305,28 @@ export function PersonaFields({
                       its own chats.
                     </FieldDescription>
                   </Field>
+                  <FieldError>{error}</FieldError>
+                  <Button type="submit" disabled={saving} className="w-full">
+                    {saving && <Spinner data-icon="inline-start" />}
+                    {saving
+                      ? 'Saving…'
+                      : persona
+                        ? 'Save changes'
+                        : 'Create persona'}
+                  </Button>
                 </>
               )}
             </CardContent>
           </Card>
         </div>
-
-        <FieldError>{error}</FieldError>
-
-        <Button type="submit" disabled={saving} className="self-start">
-          {saving && <Spinner data-icon="inline-start" />}
-          {saving ? 'Saving…' : persona ? 'Save changes' : 'Create persona'}
-        </Button>
       </FieldGroup>
     </form>
   )
 }
 
 /**
- * The new-persona page (spec 20): the header above a muted, wide body like the settings pages,
- * with the fields spread over two columns on desktop instead of one centred strip.
+ * The new-persona page (spec 20): the app header above a full-width creation workspace — the
+ * Draft with AI hero card, then the identity card and the sticky model rail.
  */
 export function PersonaForm() {
   return (
@@ -339,8 +341,8 @@ export function PersonaForm() {
           New persona
         </h1>
       </header>
-      <div className="thin-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-muted px-4 py-6 md:px-8">
-        <PersonaFields drafting className="mx-auto w-full max-w-[920px]" />
+      <div className="thin-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-6 md:px-6 xl:px-10">
+        <PersonaFields drafting className="w-full" />
       </div>
     </section>
   )

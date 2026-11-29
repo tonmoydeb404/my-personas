@@ -20,6 +20,7 @@ import { Route as AuthIndexRouteImport } from './routes/auth.index'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AppPersonaIdIndexRouteImport } from './routes/app.$personaId.index'
 import { Route as AppPersonaIdChatIdRouteImport } from './routes/app.$personaId.$chatId'
+import { Route as AppPersonaIdEditRouteImport } from './routes/app.$personaId.edit'
 import { Route as AppPersonasNewRouteImport } from './routes/app.personas.new'
 import { Route as AppSettingsIndexRouteImport } from './routes/app.settings.index'
 import { Route as AppSettingsConnectionsRouteImport } from './routes/app.settings.connections'
@@ -81,6 +82,11 @@ const AppPersonaIdChatIdRoute = AppPersonaIdChatIdRouteImport.update({
   path: '/$chatId',
   getParentRoute: () => AppPersonaIdRoute,
 } as any)
+const AppPersonaIdEditRoute = AppPersonaIdEditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
+  getParentRoute: () => AppPersonaIdRoute,
+} as any)
 const AppPersonasNewRoute = AppPersonasNewRouteImport.update({
   id: '/personas/new',
   path: '/personas/new',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/auth/': typeof AuthIndexRoute
   '/app/$personaId/$chatId': typeof AppPersonaIdChatIdRoute
+  '/app/$personaId/edit': typeof AppPersonaIdEditRoute
   '/app/personas/new': typeof AppPersonasNewRoute
   '/app/settings/connections': typeof AppSettingsConnectionsRoute
   '/app/settings/profile': typeof AppSettingsProfileRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/auth': typeof AuthIndexRoute
   '/app/$personaId/$chatId': typeof AppPersonaIdChatIdRoute
+  '/app/$personaId/edit': typeof AppPersonaIdEditRoute
   '/app/personas/new': typeof AppPersonasNewRoute
   '/app/settings/connections': typeof AppSettingsConnectionsRoute
   '/app/settings/profile': typeof AppSettingsProfileRoute
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/auth/': typeof AuthIndexRoute
   '/app/$personaId/$chatId': typeof AppPersonaIdChatIdRoute
+  '/app/$personaId/edit': typeof AppPersonaIdEditRoute
   '/app/personas/new': typeof AppPersonasNewRoute
   '/app/settings/connections': typeof AppSettingsConnectionsRoute
   '/app/settings/profile': typeof AppSettingsProfileRoute
@@ -172,6 +181,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/auth/'
     | '/app/$personaId/$chatId'
+    | '/app/$personaId/edit'
     | '/app/personas/new'
     | '/app/settings/connections'
     | '/app/settings/profile'
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/auth'
     | '/app/$personaId/$chatId'
+    | '/app/$personaId/edit'
     | '/app/personas/new'
     | '/app/settings/connections'
     | '/app/settings/profile'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/auth/'
     | '/app/$personaId/$chatId'
+    | '/app/$personaId/edit'
     | '/app/personas/new'
     | '/app/settings/connections'
     | '/app/settings/profile'
@@ -301,6 +313,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPersonaIdChatIdRouteImport
       parentRoute: typeof AppPersonaIdRoute
     }
+    '/app/$personaId/edit': {
+      id: '/app/$personaId/edit'
+      path: '/edit'
+      fullPath: '/app/$personaId/edit'
+      preLoaderRoute: typeof AppPersonaIdEditRouteImport
+      parentRoute: typeof AppPersonaIdRoute
+    }
     '/app/personas/new': {
       id: '/app/personas/new'
       path: '/personas/new'
@@ -341,11 +360,13 @@ declare module '@tanstack/react-router' {
 
 interface AppPersonaIdRouteChildren {
   AppPersonaIdChatIdRoute: typeof AppPersonaIdChatIdRoute
+  AppPersonaIdEditRoute: typeof AppPersonaIdEditRoute
   AppPersonaIdIndexRoute: typeof AppPersonaIdIndexRoute
 }
 
 const AppPersonaIdRouteChildren: AppPersonaIdRouteChildren = {
   AppPersonaIdChatIdRoute: AppPersonaIdChatIdRoute,
+  AppPersonaIdEditRoute: AppPersonaIdEditRoute,
   AppPersonaIdIndexRoute: AppPersonaIdIndexRoute,
 }
 
