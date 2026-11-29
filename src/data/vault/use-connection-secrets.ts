@@ -3,6 +3,7 @@ import { decryptApiKey } from '#/lib/vault'
 import { listModels } from '#/lib/providers'
 import type { Connection } from '../connections'
 import { useCurrentUser } from '../session'
+import { MODELS_CACHE_TTL_MS, readCachedModels, writeCachedModels } from './cached-models'
 import { useVault } from './vault-context'
 
 /**
@@ -21,6 +22,8 @@ export function useApiKeyReader() {
 /**
  * Model ids offered for a connection, for suggestions in the persona form. Fetches from the
  * provider with the decrypted key; returns an empty list on any failure or while locked.
+ * Fetched lists are cached in localStorage for a few hours (spec 24), so reloads and
+ * remounts within the TTL don't re-call the provider's `/models` API.
  */
 export function useConnectionModels(connection: Connection | undefined) {
   const readKey = useApiKeyReader()
@@ -28,11 +31,15 @@ export function useConnectionModels(connection: Connection | undefined) {
   return useQuery({
     queryKey: ['connection-models', connection?.id],
     enabled: Boolean(connection) && status === 'unlocked',
-    staleTime: 5 * 60_000,
+    staleTime: MODELS_CACHE_TTL_MS,
     queryFn: async () => {
       if (!connection) return []
+      const cached = readCachedModels(window.localStorage, connection.id, connection)
+      if (cached) return cached
       const apiKey = await readKey(connection)
-      return listModels({ provider: connection.provider, baseUrl: connection.baseUrl, apiKey })
+      const ids = await listModels({ provider: connection.provider, baseUrl: connection.baseUrl, apiKey })
+      writeCachedModels(window.localStorage, connection.id, connection, ids)
+      return ids
     },
   })
 }

@@ -5,6 +5,7 @@
 export * from './brand-icons'
 export * from './empty-pane'
 export * from './persona-avatar'
+export * from './responsive-combobox'
 export * from './responsive-dialog'
 export * from './status-pane'
 export * from './ui'

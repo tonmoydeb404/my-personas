@@ -42,6 +42,7 @@
     "ai": "^7.0.183",
     "appwrite": "^29.5.0",
     "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.82.0",
     "next-themes": "^0.4.6",

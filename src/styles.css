@@ -180,6 +180,16 @@
   border-radius: 4px;
 }
 
+/* Hides the scrollbar on pop-in lists (Command, spec 24); scrolling itself still works. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+
 /*
  * Dark theme (spec 13). Cirrune-tinted, not stock shadcn grayscale: deep teal-ink surfaces, a lighter
  * teal for brand so it keeps contrast. The app's own palette tokens (`@theme` above) are plain CSS

@@ -5,11 +5,11 @@ import {
   FieldDescription,
   FieldLabel,
   Input,
+  ResponsiveCombobox,
   Select,
   SelectContent,
   SelectGroup,
   SelectItem,
-  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from '#/components'
@@ -17,15 +17,16 @@ import { useConnectionModels } from '#/data'
 import type { Connection } from '#/data'
 import { PROVIDERS } from '#/lib/providers'
 
-/** Select values must be non-empty strings; these stand for "no model" and "type my own". */
+/** Select values must be non-empty strings; this stands for "no model". */
 export const NO_MODEL = '__none__'
-export const CUSTOM_MODEL = '__custom__'
 
 /**
  * One connection + model row (spec 08's addendum, shared by the persona's model slots, spec 14,
- * and the persona generator's drafting model, spec 20). Lists the provider's models through the
- * API; "Custom model…" swaps to free text for Azure deployments and unlisted ids. An empty model
- * means the `noneLabel` state ("No model" / "Same as chat model").
+ * and the persona generator's drafting model, spec 20). The model list comes from the provider's
+ * `/models` API (cached locally, spec 24) and is picked in a searchable selector that is a popover
+ * on desktop and a bottom drawer on phones (spec 24). "Type a custom model…" swaps to free text
+ * for Azure deployments and unlisted ids. An empty model means the `noneLabel` state ("No model" /
+ * "Same as chat model").
  */
 export function ModelPicker(props: {
   id: string
@@ -84,29 +85,33 @@ export function ModelPicker(props: {
         <FieldLabel htmlFor={`${props.id}-model`}>{props.label}</FieldLabel>
         {suggestions.length > 0 && !manual ? (
           <>
-            <Select
+            <ResponsiveCombobox
+              id={`${props.id}-model`}
+              title={props.label}
               value={props.modelId || (modelsLoading ? '' : NO_MODEL)}
-              onValueChange={(value) => {
-                if (value === CUSTOM_MODEL) return setManual(true)
+              onValueChange={(value) =>
                 props.onModelIdChange(value === NO_MODEL ? '' : value)
-              }}
-            >
-              <SelectTrigger id={`${props.id}-model`} className="w-full">
-                <SelectValue placeholder="Loading models…" />
-              </SelectTrigger>
-              <SelectContent className="max-h-72">
-                <SelectGroup>
-                  <SelectItem value={NO_MODEL}>{props.noneLabel}</SelectItem>
-                  {modelOptions.map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {m}
-                    </SelectItem>
-                  ))}
-                  <SelectSeparator />
-                  <SelectItem value={CUSTOM_MODEL}>Custom model…</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+              }
+              options={[
+                { value: NO_MODEL, label: props.noneLabel },
+                ...modelOptions.map((m) => ({ value: m, label: m })),
+              ]}
+              placeholder="Loading models…"
+              searchPlaceholder={`Search ${providerName} models…`}
+              emptyMessage="No models match."
+              footer={
+                // Outside the filtered list, so it stays reachable mid-search (spec 24).
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-center"
+                  onClick={() => setManual(true)}
+                >
+                  Type a custom model…
+                </Button>
+              }
+            />
             <FieldDescription>
               {props.modelId
                 ? `${modelOptions.length} models from ${providerName}.`
