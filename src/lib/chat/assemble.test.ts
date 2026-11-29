@@ -152,10 +152,113 @@ describe('assembleContext', () => {
   it('drops empty messages wherever they sit', () => {
     const { messages } = assembleContext({
       personaCard: 'Kai.',
-      history: [{ role: 'user', text: '   ' }, turn(1), { role: 'user', text: '' }, turn(3)],
+      history: [{ role: 'user', text: '   ' }, turn(1), { role: 'assistant', text: '' }, turn(2)],
       contextWindow: 8192,
     })
-    expect(messages.map((m) => m.content)).toEqual(['m1', 'm3'])
+    expect(messages.map((m) => m.content)).toEqual(['m1', 'm2'])
+  })
+
+  it('merges consecutive bubbles into one turn separated by blank lines (spec 33)', () => {
+    const { messages } = assembleContext({
+      personaCard: 'Kai.',
+      history: [
+        { role: 'user', text: 'hey' },
+        { role: 'assistant', text: 'hey!' },
+        { role: 'assistant', text: 'how was the run?' },
+        { role: 'user', text: 'good' },
+      ],
+      contextWindow: 8192,
+    })
+    expect(messages.map((m) => [m.role, m.content])).toEqual([
+      ['user', 'hey'],
+      ['assistant', 'hey!\n\nhow was the run?'],
+      ['user', 'good'],
+    ])
+  })
+
+  it('inlines the quoted message when the user replied to one (spec 33)', () => {
+    const { messages } = assembleContext({
+      personaCard: 'Kai.',
+      history: [
+        { role: 'assistant', text: 'tuesday or thursday?' },
+        { role: 'user', text: 'thursday', replyTo: 'tuesday or thursday?' },
+      ],
+      contextWindow: 8192,
+    })
+    expect(messages.at(-1)?.content).toBe('[replying to: "tuesday or thursday?"]\nthursday')
+  })
+
+  it('adds the gap since the previous reply only when it is long (spec 33)', () => {
+    const at = (iso: string) => ({ createdAt: iso })
+    const long = assembleContext({
+      personaCard: 'Kai.',
+      history: [
+        { role: 'assistant', text: 'good luck today', ...at('2026-11-29T09:00:00Z') },
+        { role: 'user', text: 'it went ok', ...at('2026-11-29T12:00:00Z') },
+      ],
+      contextWindow: 8192,
+    })
+    expect(long.system).toContain('Their latest message came about 3 hours after your previous one.')
+    expect(long.system).toContain('Gaps are normal')
+
+    const short = assembleContext({
+      personaCard: 'Kai.',
+      history: [
+        { role: 'assistant', text: 'good luck today', ...at('2026-11-29T09:00:00Z') },
+        { role: 'user', text: 'thanks', ...at('2026-11-29T09:04:00Z') },
+      ],
+      contextWindow: 8192,
+    })
+    expect(short.system).not.toContain('after your previous one')
+    expect(short.system).not.toContain('Gaps are normal')
+
+    const untimed = assembleContext({ personaCard: 'Kai.', history: history(4), contextWindow: 8192 })
+    expect(untimed.system).not.toContain('after your previous one')
+  })
+
+  it('tells the persona how late a proactive answer is (spec 33)', () => {
+    const { system } = assembleContext({
+      personaCard: 'Kai.',
+      history: history(2),
+      contextWindow: 8192,
+      lateByMs: 2 * 86_400_000,
+    })
+    expect(system).toContain('You are answering it 2 days late.')
+  })
+
+  it('leaves out chat memories whose source messages are all in the window (spec 33)', () => {
+    const thread = [
+      { id: 'a', role: 'user' as const, text: 'my landlord is raising the rent 30%' },
+      { id: 'b', role: 'assistant' as const, text: 'that is steep. do you have to decide soon?' },
+      { id: 'c', role: 'user' as const, text: 'two months' },
+    ]
+    const { system, omittedChatMemories } = assembleContext({
+      personaCard: 'Kai.',
+      history: thread,
+      chatMemories: [
+        { line: '- (event) Rent is going up 30%', sources: ['a'] },
+        { line: '- (fact) Has two months to decide', sources: ['c', 'a'] },
+        { line: '- (goal) Wants to stay in the neighbourhood', sources: ['zz-aged-out'] },
+        '- (fact) Plain line without sources stays',
+      ],
+      contextWindow: 8192,
+    })
+    expect(system).not.toContain('Rent is going up')
+    expect(system).not.toContain('two months to decide')
+    expect(system).toContain('Wants to stay in the neighbourhood')
+    expect(system).toContain('Plain line without sources stays')
+    expect(omittedChatMemories).toBe(2)
+  })
+
+  it('drops the framing note too when deduplication empties the memory layers (spec 33)', () => {
+    const { system } = assembleContext({
+      personaCard: 'Kai.',
+      history: [{ id: 'a', role: 'user', text: 'moved to berlin' }],
+      chatMemories: [{ line: '- (event) Moved to Berlin', sources: ['a'] }],
+      contextWindow: 8192,
+    })
+    expect(system).not.toContain('What you remember')
+    expect(system).not.toContain(CONTEXT_RULES)
   })
 })
 

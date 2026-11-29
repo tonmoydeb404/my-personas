@@ -324,9 +324,12 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
   const proactiveRanRef = useRef(false)
   useEffect(() => {
     if (proactiveRanRef.current || isPending || messages.length === 0 || !canReply) return
-    if (!shouldAnswerLate(messages.at(-1))) return
+    const last = messages.at(-1)
+    if (!shouldAnswerLate(last)) return
     proactiveRanRef.current = true
-    void generateReply(messages).catch(() => {})
+    // The persona is told how late it is (spec 33), so it can say "just saw this" the way a person would.
+    const lateByMs = last ? Date.now() - new Date(last.createdAt).getTime() : 0
+    void generateReply(messages, { lateByMs }).catch(() => {})
   }, [isPending, messages, canReply])
 
   // Embedding convergence on open (spec 18): a few stale memories per visit, then it rests.
@@ -346,8 +349,28 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
     void refreshStyleCard.mutateAsync().catch(() => {})
   }, [refreshStyleCard])
 
-  /** Asks the persona's model to answer `history` and shows the reply bubble by bubble. */
-  const generateReply = async (history: Array<ChatMessage>) => {
+  /**
+   * The thread as the context builder wants it (spec 33): ids let it skip chat memories that
+   * duplicate visible messages, timestamps feed the gap line, and a reply-to quote travels as
+   * text so the model answers the message the user actually pointed at (spec 19 stored it,
+   * but never sent it).
+   */
+  const toHistory = (thread: Array<ChatMessage>) => {
+    const byId = new Map(thread.map((m) => [m.id, m]))
+    return thread.map((m) => ({
+      id: m.id,
+      role: m.role,
+      text: m.text,
+      createdAt: m.createdAt,
+      replyTo: m.replyToId ? (byId.get(m.replyToId)?.text ?? null) : null,
+    }))
+  }
+
+  /**
+   * Asks the persona's model to answer `history` and shows the reply bubble by bubble.
+   * `lateByMs` is set on the proactivity path (spec 19) so the clock layer can say how late.
+   */
+  const generateReply = async (history: Array<ChatMessage>, options: { lateByMs?: number } = {}) => {
     if (resolution.status !== 'ready') return
     const { connection, modelId } = resolution
     // Name the connection the way the user did in Settings, so errors are clear when they have several.
@@ -389,12 +412,15 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
         voiceSamples: persona.voiceSamples,
         userMemories: renderMemoryLines(userRanked),
         personaMemories: renderMemoryLines(personaRanked),
-        chatMemories: renderMemoryLines(chatRanked),
+        // Chat memories carry their sources so the assembler can drop the ones whose messages
+        // are still in the window — the main feed of "describe the situation again" (spec 33).
+        chatMemories: chatRanked.map((m) => ({ line: renderMemoryLines([m])[0], sources: m.sources })),
         styleLine: adaptationOn && styleCard ? renderStyleLine(styleCard.measured) : undefined,
         relationshipLine: adaptationOn && styleCard ? renderRelationshipLine(styleCard.relationship) : undefined,
         summary: summaryRow?.text,
-        history,
+        history: toHistory(history),
         contextWindow: contextWindowFor(connection.provider, modelId),
+        lateByMs: options.lateByMs,
       })
       for await (const bubble of streamBubbles({
         model,

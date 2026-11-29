@@ -151,3 +151,12 @@ describe('webSearchProviderOptions', () => {
     expect(webSearchProviderOptions('openai-compatible')).toEqual({})
   })
 })
+
+describe('buildDraftPrompt keeps cards about character (spec 33)', () => {
+  it('tells the drafter not to restate the texting mechanics the app already sends', () => {
+    const { system } = buildDraftPrompt({ idea: 'x', current: null, webSearch: false })
+    expect(system).toContain('do not restate those rules')
+    expect(system).toContain('How they react when they are wrong')
+    expect(system).toContain('one practical, one emotional, one playful')
+  })
+})

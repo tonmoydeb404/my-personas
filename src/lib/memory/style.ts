@@ -103,9 +103,14 @@ export function renderStyleLine(style: MeasuredStyle): string {
   return `Style notes: the user ${parts.join(', ')}. Mirror this naturally — do not mention it.`
 }
 
-/** One prompt line about how long the user and this persona have known each other. */
+/**
+ * One prompt line about how long the user and this persona have known each other. The card
+ * wins when it defines the relationship itself (a "best friend since school" persona must not be
+ * told to act reserved on day one; spec 33), hence the leading clause.
+ */
 export function renderRelationshipLine(state: RelationshipState): string {
-  if (state === 'just met') return 'You barely know each other yet — be a little reserved.'
-  if (state === 'close') return 'You know each other very well, like an old friend.'
-  return 'You know each other fairly well.'
+  const lead = 'Unless your persona card says otherwise,'
+  if (state === 'just met') return `${lead} you barely know each other yet — a little reserved is natural.`
+  if (state === 'close') return `${lead} you know each other very well, like an old friend.`
+  return `${lead} you know each other fairly well.`
 }

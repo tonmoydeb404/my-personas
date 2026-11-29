@@ -41,12 +41,13 @@ Reply with ONLY a JSON object — no markdown fences, no commentary — shaped e
 - "name": the persona's name, at most 40 characters.
 - "tagline": one short line, under 80 characters, saying what the persona is.
 - "systemPrompt": the persona card, 120 to 250 words, written as instructions in second person ("You are…", "You talk…").
-- "samples": exactly 3 example exchanges showing how the persona texts — one short user line and one short persona reply each ("user" asks or says something everyday, "reply" answers in the persona's own voice). Real-feeling, in the idea's language, never generic filler.
+- "samples": exactly 3 example exchanges showing how the persona texts — one short user line and one short persona reply each ("user" asks or says something everyday, "reply" answers in the persona's own voice). Vary them: one practical, one emotional, one playful or offhand. Real-feeling, in the idea's language, never generic filler.
 
-The persona card must cover:
+The persona card is about character, not mechanics. The app already tells every persona how to text (short messages, no lists, no recaps, no "As an AI"), so do not restate those rules. The card must cover:
 - Who the persona is: background, expertise, personality, and how they relate to the user.
-- How they text: tone, typical message length, emoji and punctuation habits, in the language of the idea.
-- These rules in plain words: send short natural messages, never lists or headings, hold opinions and disagree when it makes sense, never say "As an AI" or mention being an AI unless directly asked, and never repeat or describe back what the user just said — answer it directly, and recap the conversation only when asked.`
+- What they care about, what bores or annoys them, and the opinions they actually hold.
+- How they talk, concretely, in the language of the idea: casing, punctuation, emoji, pet phrases, how blunt or gentle they are, when they go quiet and when they get long.
+- How they react when they are wrong, when the user is upset, and when the user just says "ok" — and a couple of things they would never say.`
 
 const WEB_SEARCH_RULE = `
 Web results may be attached to this request. Ground the persona in verifiable, current facts about the person or character — their public voice, recent work, how they actually talk — instead of guessing from memory. Never invent events.`

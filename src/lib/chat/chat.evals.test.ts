@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CONTEXT_RULES, TEXTING_RULES } from './context'
 import { assembleContext } from './assemble'
 import { buildExtractionMessages, parseMemoryOps } from '../memory/extract'
-import { assistantVoiceIssues } from './voice'
+import { assistantVoiceIssues, conversationIssues } from './voice'
 
 /**
  * Offline evals (spec 21, architecture section 16): fixture conversations with canned model
@@ -106,8 +106,9 @@ describe('eval: replies answer instead of recapping (spec 31)', () => {
 
   it('the prompt itself bans recapping and frames remembered context as known', () => {
     expect(TEXTING_RULES).toContain('Never repeat, rephrase or describe back')
-    expect(TEXTING_RULES).toContain('Skip recaps and situation summaries')
-    expect(CONTEXT_RULES).toContain('never recite, quote or narrate')
+    expect(TEXTING_RULES).toContain('Never repeat yourself either')
+    expect(TEXTING_RULES).toContain('do not re-explain or re-summarise the situation unless something actually changed')
+    expect(CONTEXT_RULES).toContain('Never recite, list or narrate')
 
     // The framing sits between the rules and the memory blocks, in the stable layer order.
     const { system } = assembleContext({
@@ -119,5 +120,38 @@ describe('eval: replies answer instead of recapping (spec 31)', () => {
     expect(system).toContain(CONTEXT_RULES)
     expect(system.indexOf(TEXTING_RULES)).toBeLessThan(system.indexOf(CONTEXT_RULES))
     expect(system.indexOf(CONTEXT_RULES)).toBeLessThan(system.indexOf('What you remember about the user'))
+  })
+})
+
+describe('eval: the persona explains once and moves on (spec 33)', () => {
+  // The owner's reported case: the user states a situation, the persona explains, the user
+  // just says "okay, that's great" — and the persona narrates the whole situation again.
+  const explanation =
+    'ok so a 30% rent hike with two months to decide. you have three real options: negotiate it down with comparable listings, accept it and cut elsewhere, or start looking now so you are not cornered.\n\ni would start looking either way, it gives you leverage.'
+  const narratesAgain =
+    'so with the 30% rent hike and two months to decide, your three options are still to negotiate with comparable listings, accept it and cut elsewhere, or start looking now so you are not cornered. looking gives you leverage either way.'
+  const movesOn = 'cool. tell me what the listings look like when you have browsed a bit'
+
+  it('flags a reply that re-says the previous one after a bare acknowledgement', () => {
+    expect(conversationIssues([explanation, narratesAgain])).toContain('repeats-previous-reply')
+  })
+
+  it('passes a reply that takes the acknowledgement and moves on', () => {
+    expect(conversationIssues([explanation, movesOn])).toEqual([])
+  })
+
+  it('does not flag short replies that naturally repeat ("ok" twice)', () => {
+    expect(conversationIssues(['ok', 'ok', 'yeah ok'])).toEqual([])
+  })
+
+  it('flags three closing questions in a row, not two', () => {
+    expect(conversationIssues(['how was it?', 'and the boss?', 'did they say why?'])).toContain('question-streak')
+    expect(conversationIssues(['how was it?', 'and the boss?', 'ha, typical.'])).toEqual([])
+  })
+
+  it('the rules tell the persona what to do with a bare "ok" and about questions', () => {
+    expect(TEXTING_RULES).toContain('When they just acknowledge you')
+    expect(TEXTING_RULES).toContain("Don't end every message with a question")
+    expect(TEXTING_RULES).toContain('reply with little')
   })
 })

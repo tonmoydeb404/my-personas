@@ -80,14 +80,14 @@ export function scoreMemory(
  * Ranks candidates for one tier and returns the top `limit`. Pass the query's embedding and the
  * active embedder id to enable the semantic boost; without them scoring is keyword-only (spec 18).
  */
-export function retrieveMemories(
-  candidates: ReadonlyArray<MemoryCandidate>,
+export function retrieveMemories<T extends MemoryCandidate>(
+  candidates: ReadonlyArray<T>,
   query: string,
   limit: number = MEMORY_TOP_K.persona,
   now: Date = new Date(),
   queryEmbedding?: ReadonlyArray<number> | null,
   embedderId?: string,
-): Array<MemoryCandidate> {
+): Array<T> {
   return candidates
     .slice()
     .map((c) => ({ candidate: c, score: scoreMemory(c, query, now, queryEmbedding, embedderId) }))
