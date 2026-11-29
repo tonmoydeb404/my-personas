@@ -3,4 +3,4 @@ Allow: /
 Disallow: /app
 Disallow: /auth
 
-Sitemap: https://my-personas.vercel.app/sitemap.xml
+Sitemap: https://mypersonas.tonmoydeb.com/sitemap.xml

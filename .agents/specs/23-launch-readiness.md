@@ -4,13 +4,13 @@
 
 ## Goal
 
-Make the repo and the site ready to go public at `https://my-personas.vercel.app`: the real product name and contact, link previews and crawler files, installable icons that work on iOS and Android, no dev tooling in production, and a README that explains the project instead of the starter template.
+Make the repo and the site ready to go public at `https://mypersonas.tonmoydeb.com`: the real product name and contact, link previews and crawler files, installable icons that work on iOS and Android, no dev tooling in production, and a README that explains the project instead of the starter template.
 
 ## Scope
 
 **In:**
 
-- **Brand**: product name `My Personas`, site URL `https://my-personas.vercel.app`, contact `tonmoydeb404@gmail.com` (single source: `src/lib/brand.ts`). Every hard-coded "Personas" product name (page titles, apple title, install card, offline page, OpenRouter `X-Title`) now reads from it. `LEGAL_UPDATED` refreshed.
+- **Brand**: product name `My Personas`, site URL `https://mypersonas.tonmoydeb.com`, contact `tonmoydeb404@gmail.com` (single source: `src/lib/brand.ts`). Every hard-coded "Personas" product name (page titles, apple title, install card, offline page, OpenRouter `X-Title`) now reads from it. `LEGAL_UPDATED` refreshed.
 - **SEO**: description, canonical, Open Graph and Twitter tags with a 1200x630 `og.png`; `robots.txt` (allow public pages, disallow `/app` and `/auth`); `sitemap.xml`.
 - **Icons**: PNG set built from `public/icon.svg` (192, 512, a full-bleed maskable 512, 180 apple-touch, mark sized to the maskable safe zone) plus `og.png`, produced by a script so they can be regenerated; manifest and head links updated.
 - **Production hygiene**: devtools render only in dev; scaffold leftovers (`.cta.json`, `.vscode/`) untracked; `package.json` gets name, description, repository, author.
@@ -50,7 +50,7 @@ Static files live in `public/` and are served as-is by the Nitro build. The serv
 
 ## Open questions / follow-ups
 
-- Pick a licmy-personas.vercel.apple yet).
+- Pick a licmypersonas.tonmoydeb.comle yet).
 - Register `mypersonas.vercel.app` as a Web platform in the Appwrite console and verify Google sign-in on the live domain (spec 04 follow-up).
 - Check the share image with a link-preview debugger once deployed.
 - Submit the sitemap to Search Console once the domain is live.
