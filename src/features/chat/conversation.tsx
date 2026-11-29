@@ -1,4 +1,5 @@
 import { embedMany } from 'ai'
+import type { RefObject } from 'react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
@@ -41,6 +42,7 @@ import {
   MessageScrollerViewport,
   PersonaAvatar,
   Skeleton,
+  useMessageScroller,
 } from '#/components'
 import {
   MEMORY_LOCK_MINUTES,
@@ -106,6 +108,22 @@ const wait = (ms: number, signal: AbortSignal) =>
     signal.addEventListener('abort', onAbort, { once: true })
   })
 
+/**
+ * Hands the scroller primitive's controls up to Conversation, which renders the provider itself
+ * and therefore cannot call the hook directly (spec 30). Renders nothing.
+ */
+function ScrollerControls({
+  controlsRef,
+}: {
+  controlsRef: RefObject<ReturnType<typeof useMessageScroller> | null>
+}) {
+  const scroller = useMessageScroller()
+  useEffect(() => {
+    controlsRef.current = scroller
+  }, [controlsRef, scroller])
+  return null
+}
+
 const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
 
 /**
@@ -148,6 +166,8 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
   const catchUpRanRef = useRef(false)
   // Reply-to (spec 19): set from a bubble's menu or swipe, shown above the composer, cleared on send.
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
+  // Scroller controls (spec 30): lets send() re-pin the thread to the bottom (see ScrollerControls).
+  const scrollerRef = useRef<ReturnType<typeof useMessageScroller> | null>(null)
   const [drag, setDrag] = useState<{ id: string; offset: number } | null>(null)
   const dragStartRef = useRef<{ id: string; x: number; y: number; active: boolean } | null>(null)
   // Tapping a quoted message scrolls to the original and flashes it (spec 19).
@@ -426,6 +446,10 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
       setSendFailed(true)
       return
     }
+    // WhatsApp behavior (spec 30): sending always re-pins the view to the bottom, even if the
+    // user had scrolled up to read; scrollToEnd re-enters follow mode so the streamed reply
+    // bubbles that follow stay pinned too.
+    scrollerRef.current?.scrollToEnd()
     await generateReply([...messages, userMessage])
   }
 
@@ -516,7 +540,9 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                         )}
                         <MessageScrollerItem
                           messageId={msg.id}
-                          scrollAnchor={out}
+                          // No scrollAnchor (spec 30): anchors switch the scroller into
+                          // "anchored reading" mode, which pins the newest anchor near the top
+                          // of the viewport instead of following to the end like WhatsApp.
                           data-message-id={msg.id}
                           className={cn(
                             'rounded-lg transition-colors duration-700',
@@ -668,6 +694,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                 </MessageScrollerContent>
               </MessageScrollerViewport>
               <MessageScrollerButton />
+              <ScrollerControls controlsRef={scrollerRef} />
             </MessageScroller>
           </MessageScrollerProvider>
         </div>

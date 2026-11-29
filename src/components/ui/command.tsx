@@ -70,6 +70,8 @@ function CommandInput({
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
       {/* Cirrune: keep the app's 44px field look; InputGroup is already restyled. */}
       <InputGroup className="*:data-[slot=input-group-addon]:pl-2!">
+        {/* Cirrune 15px: iOS zoom is handled app-wide by the coarse-pointer input guard in
+            styles.css (spec 30), not per component. */}
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(

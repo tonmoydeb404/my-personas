@@ -1,0 +1,38 @@
+# 30 · Chat stick-to-bottom and mobile input zoom
+
+> Status: done (phone checks pending) · Depends on: 10 (shadcn chat primitives), 16 (mobile polish), 24 (model selector) · Last updated: 2026-11-29
+
+## Goal
+Two PWA bugs from real phone use. (1) In the model picker's drawer, typing in the search box zooms the whole screen in on iOS and the zoom stays after the drawer closes until the user pinch-zooms out. (2) In a chat thread, sending a message scrolls the new message to somewhere mid-thread instead of docking the view at the bottom, so the latest messages sit "capped" away from the composer — unlike WhatsApp, where the thread is always pinned to the newest message.
+
+## Scope
+**In:** the thread's scroll behaviour in `features/chat/conversation.tsx` (stick-to-bottom on send/stream/resize), the `CommandInput` font size behind the iOS zoom, an audit of every text input's focus font size.
+**Out (deliberately):** replacing `@shadcn/react`'s MessageScroller with another library (see Decisions); the model picker's drawer/popover split (spec 24, unchanged); keyboard/visualViewport JS handling beyond what the primitive already does; unread-count pill on the scroll-to-bottom button.
+
+## Decisions
+| Decision | Why | Rejected alternatives |
+|---|---|---|
+| Keep `@shadcn/react` MessageScroller; the bug was our `scrollAnchor={out}` flag, not the primitive | The primitive already implements WhatsApp's model as its `following-bottom` mode: every content change scrolls to the end while the user hasn't scrolled away, scrolling up releases the pin, returning to the bottom (or the built-in scroll-to-bottom button) re-engages it, and a viewport resize (Android keyboard, composer growth) re-sticks. Marking user bubbles as anchors switched it into "anchored reading" mode: on send it aligned the new user message near the viewport **top** (`align: start` + 64 px peek) and kept re-anchoring there through the whole reply turn (`reanchorToAnchoredMessage` fires on every resize), which is exactly the "stuck mid-thread" report. Without anchors, `autoScroll` + `defaultScrollPosition="end"` behaves like WhatsApp. | `react-virtuoso` (`followOutput`) or the `stick-to-bottom` hook (used by assistant-ui/AI Elements): both replace a working primitive we already restyle and spec — only worth it if threads need virtualization at thousands of messages (follow-up). Hand-rolled scroll listener (duplicates the primitive). |
+| `scrollToEnd()` explicitly when the user sends | Sending must jump to the bottom even if the user had scrolled up to read (WhatsApp does the same). `scrollToEnd` also re-enters `following-bottom` mode, so the reply bubbles that stream in afterwards stay pinned. Incoming replies alone never yank a reading user: with no anchors and the user scrolled up, the mode is `free-scrolling` and content changes don't scroll. | Scrolling on every message (would yank readers); relying on the optimistic append alone (the mode stays `free-scrolling` and nothing scrolls). |
+| Text entry never renders under 16px on touch pointers: one guard in `styles.css` (`@media (pointer: coarse)`: `input`, `textarea`, contenteditable get `font-size: max(1rem, 1em) !important`) | iOS Safari (including installed PWAs) auto-zooms the page when a focused text surface's computed font is under 16px, and the zoom outlives the control — the reported "screen zooms a bit and I have to zoom out after creation". One systemic invariant covers every current and future text-entry control (the audit found `CommandInput` at 15px inside a 15px drawer context; the composer is 17px). `!important` inside `@layer base` wins over Tailwind utility layers (important inverts layer order), so sub-16px utilities can never reintroduce the bug; `max(1rem, 1em)` follows modern-web-guidance `forms` ("at least `1rem` (16px) to prevent iOS zoom") and respects the OS text-size setting; `pointer: coarse` keeps desktop pixel-exact (only iOS zooms, and it reports coarse). Components keep their Cirrune sizes in CSS — the guard is the mobile floor, not a restyle. | `pointer-coarse:text-base` per component (whack-a-mole: misses inherited-15px contexts and future inputs); non-important base rule (any utility would silently override it); `maximum-scale=1` in the viewport meta (blocks pinch-zoom, accessibility loss, root cause stays); 16px utilities everywhere (restyles desktop for no iOS benefit). |
+
+## Design
+- **Thread (WhatsApp model):** `MessageScrollerProvider autoScroll defaultScrollPosition="end"` stays; message items lose `scrollAnchor`. States: pinned (`following-bottom`) → new content/resize always lands at the end; user scrolls up → `free-scrolling`, incoming replies don't move the view and `MessageScrollerButton` (the arrow pill at the bottom) shows; tapping it or sending a message re-pins. Jump-to-quote keeps its own `scrollIntoView({ block: 'center' })` and leaves the mode free, so a reply arriving mid-read does not yank.
+- **Zoom:** the guard in `styles.css` is the single mechanism; no component carries a zoom workaround. `CommandInput` stays `text-[15px]` (Cirrune) and computes to 16px on phones via the guard, so focus never triggers the auto-zoom. Desktop popover search is unchanged.
+
+## How it was built
+- **`src/styles.css`**: the coarse-pointer text-entry guard in `@layer base` (input, textarea, contenteditable; `max(1rem, 1em) !important`). Also `@source not "../.agents"`: specs and skills mention class names in prose and Tailwind's scanner treated them as sources (writing this spec generated a stray `pointer-coarse:text-base` utility into the built CSS); documentation folders are excluded app-wide rather than rewording prose.
+- **`src/components/ui/command.tsx`**: comment-only change pointing at the guard (the class is unchanged Cirrune 15px).
+- **`src/features/chat/conversation.tsx`**: removed `scrollAnchor={out}` from the message `MessageScrollerItem`; grabbed `useMessageScroller()` and called `scrollToEnd()` right after the user's message append resolves in `send()`.
+- Audit (no other changes needed): composer textarea `text-[17px]` (guard floors it at 16px on touch — a deliberate, tiny mobile-only change); `Input`/`Textarea`/`InputGroupInput` `text-base` (16 px); the raw `<input type="file">` in the persona form is hidden; no contenteditable or native `<select>` exists; everything else under 16 px is text, buttons or labels, which iOS does not zoom.
+
+## Acceptance
+- `npx tsc --noEmit`, `pnpm lint`, `pnpm test` (138), `npx vite build` all pass (2026-11-29). `pnpm check` fails repo-wide for pre-existing prettier drift (untouched files fail too); the touched files follow the current file style and pass lint.
+- The built stylesheet contains the `@media (pointer: coarse)` guard, and on a phone every focusable text surface (combobox search, composer, persona/vault forms, search fields) computes to ≥16px.
+- Phone (PWA, iOS): open the model picker drawer, tap search, type — no page zoom, and closing the drawer leaves the layout at 1:1.
+- Chat: send a message → the view docks at the bottom, your bubble just above the composer; reply bubbles stream in pinned; scroll up to read → incoming replies don't move the view and the arrow pill appears; tap it → back to the bottom; jump to a quoted message → stays put while the reply lands.
+- Desktop: popover search still reads as Cirrune (15 px) and keyboard selection works.
+
+## Open questions / follow-ups
+- If long threads ever need virtualization (thousands of messages), revisit `react-virtuoso`'s `followOutput` against MessageScroller.
+- Optional WhatsApp nicety not built here: a "N new messages" pill on the scroll-to-bottom button while the user is scrolled away.

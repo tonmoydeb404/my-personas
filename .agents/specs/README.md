@@ -42,5 +42,6 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [26](26-draft-revisions-and-model-memory.md) | Draft revisions (reference existing draft) + remembered models | done (browser check pending)  |
 | [28](28-persona-archive-delete.md)          | Persona archive and delete                                | in-progress                        |
 | [29](29-vault-gate-and-mobile-polish.md)    | Vault-gated loading, pull-to-refresh, mobile persona-list polish | done (browser check pending) |
+| [30](30-chat-scroll-and-input-zoom.md)      | Chat stick-to-bottom and mobile input zoom                 | done (phone check pending) |
 
 Statuses: `planned` -> `in-progress` -> `done`.

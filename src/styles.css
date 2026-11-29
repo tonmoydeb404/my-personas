@@ -3,6 +3,10 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/bricolage-grotesque";
 
+/* Specs and skills under .agents mention class names in prose; they are documentation, not
+   sources. Excluded so Tailwind's scanner never generates utilities from them (spec 30). */
+@source not "../.agents";
+
 @custom-variant dark (&:is(.dark *));
 
 /*
@@ -162,6 +166,19 @@
   :focus-visible {
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;
+  }
+
+  /* iOS text-entry guard (spec 30): focusing any text surface with a computed font under 16px
+     auto-zooms the whole page, and the zoom outlives the control (model-picker drawer). On touch
+     pointers, hold text entry at 16px+ no matter what a utility class says — the !important is
+     deliberate so future sub-16px styling can never reintroduce the zoom; `max(1rem, 1em)`
+     respects the OS text-size setting. Fine pointers keep the exact desktop sizes. */
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    [contenteditable]:not([contenteditable="false"]) {
+      font-size: max(1rem, 1em) !important;
+    }
   }
 }
 
