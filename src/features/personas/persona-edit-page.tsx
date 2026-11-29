@@ -56,9 +56,7 @@ export function PersonaEditPage({ personaId }: { personaId: string }) {
           Edit {persona.name}
         </h1>
       </header>
-      <div className="thin-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-6 md:px-6 xl:px-10">
-        <PersonaFields persona={persona} drafting className="w-full" />
-      </div>
+      <PersonaFields persona={persona} drafting />
     </section>
   )
 }

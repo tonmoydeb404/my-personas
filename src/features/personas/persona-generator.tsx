@@ -12,8 +12,7 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
-  FieldSet,
-  FieldLegend,
+  FieldGroup,
   Spinner,
   Textarea,
   AlertDialog,
@@ -155,92 +154,92 @@ export function PersonaGenerator(props: {
           Draft with AI
         </CardTitle>
         <CardDescription className="text-pretty">
-          Describe the persona and a model fills the fields below for you to
+          Describe the persona and a model fills in the fields below for you to
           review.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <Field>
-          <FieldLabel htmlFor={`${id}-idea`}>Describe the persona</FieldLabel>
+          <FieldLabel htmlFor={`${id}-idea`} className="sr-only">
+            Describe the persona
+          </FieldLabel>
           <Textarea
             id={`${id}-idea`}
             value={idea}
             onChange={(e) => setIdea(e.target.value)}
             rows={2}
-            className="resize-y leading-relaxed"
+            className="resize-y bg-background leading-relaxed"
             maxLength={IDEA_LIMIT}
             placeholder={
               'A gruff but caring personal trainer… or the name of a real person, like a celebrity.'
             }
           />
-          <FieldDescription>
-            One line is enough — a real person or a known character works too.
-          </FieldDescription>
         </Field>
 
-        <div className="grid min-w-0 gap-4 @2xl:grid-cols-2 @2xl:items-start">
-          <FieldSet>
-            <FieldLegend variant="label">Web lookup</FieldLegend>
-            <Field>
-              <FieldLabel
-                htmlFor={`${id}-web`}
-                className="flex items-center gap-3"
-              >
-                <Checkbox
-                  id={`${id}-web`}
-                  checked={webSearch}
-                  onCheckedChange={(v) => setWebSearch(v === true)}
-                  disabled={!webSupported}
-                />
-                Search the web
-              </FieldLabel>
+        {connections.length === 0 ? (
+          <FieldDescription>
+            No provider connections yet — add one under Settings to draft with
+            AI.
+          </FieldDescription>
+        ) : (
+          <FieldGroup className="gap-4 @2xl:grid @2xl:grid-cols-2 @2xl:items-start">
+            <ModelPicker
+              id={`${id}-draft`}
+              label="Drafting model"
+              connections={connections}
+              connectionId={connectionId}
+              onConnectionIdChange={setConnectionId}
+              modelId={modelId}
+              onModelIdChange={setModelId}
+              noneLabel="No model"
+              noneDescription="Pick a model to draft with."
+            />
+          </FieldGroup>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <Field orientation="horizontal" className="w-auto">
+            <Checkbox
+              id={`${id}-web`}
+              checked={webSearch}
+              onCheckedChange={(v) => setWebSearch(v === true)}
+              disabled={!webSupported}
+            />
+            <FieldLabel
+              htmlFor={`${id}-web`}
+              className="w-max flex-none! whitespace-nowrap"
+            >
+              Search the web
+            </FieldLabel>
+            <FieldDescription className="basis-full">
+              {webSupported
+                ? `Current facts through ${provider.name} — good for real people.`
+                : activeConnection
+                  ? `Not available on ${provider?.name ?? 'this provider'}; the model’s own knowledge is used.`
+                  : 'Depends on the provider you connect.'}
+            </FieldDescription>
+          </Field>
+          <div className="flex flex-wrap items-center gap-3">
+            {applied ? (
               <FieldDescription>
-                {webSupported
-                  ? `Pulls current facts through ${provider.name} — worth it for real people or characters.`
-                  : activeConnection
-                    ? `${provider?.name ?? 'This provider'} doesn’t support web search. The draft uses what the model already knows, which suits famous people best.`
-                    : 'Web search depends on the provider you connect below.'}
-              </FieldDescription>
-            </Field>
-          </FieldSet>
-          <FieldSet>
-            <FieldLegend variant="label">Drafting model</FieldLegend>
-            {connections.length === 0 ? (
-              <FieldDescription>
-                No provider connections yet — add one under Settings to draft
-                with AI.
+                Draft applied — tweak it below.
               </FieldDescription>
             ) : (
-              <ModelPicker
-                id={`${id}-draft`}
-                label="Model name"
-                connections={connections}
-                connectionId={connectionId}
-                onConnectionIdChange={setConnectionId}
-                modelId={modelId}
-                onModelIdChange={setModelId}
-                noneLabel="No model"
-                noneDescription="Pick a model to draft with."
-              />
+              blockedHint && <FieldDescription>{blockedHint}</FieldDescription>
             )}
-          </FieldSet>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button
-            type="button"
-            disabled={!canDraft}
-            onClick={() => void handleDraft()}
-          >
-            {drafting && <Spinner data-icon="inline-start" />}
-            {drafting ? 'Drafting…' : 'Draft persona'}
-          </Button>
-          {blockedHint && <FieldDescription>{blockedHint}</FieldDescription>}
-          {applied && (
-            <FieldDescription>
-              Draft applied below — tweak it before saving.
-            </FieldDescription>
-          )}
+            <Button
+              type="button"
+              disabled={!canDraft}
+              onClick={() => void handleDraft()}
+            >
+              {drafting ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <SparklesIcon data-icon="inline-start" />
+              )}
+              {drafting ? 'Drafting…' : 'Draft persona'}
+            </Button>
+          </div>
         </div>
         <FieldError>{error}</FieldError>
 
