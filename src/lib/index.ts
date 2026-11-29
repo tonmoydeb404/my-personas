@@ -7,4 +7,5 @@
  */
 export * from './brand'
 export * from './format-time'
+export * from './monitor'
 export * from './query-client'

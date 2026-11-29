@@ -7,11 +7,40 @@ import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { nitro } from 'nitro/vite'
 
+/**
+ * Security headers (spec 21). `connect-src` is intentionally broad: the app is bring-your-own-key,
+ * so the browser talks straight to whatever provider endpoint the user configures (https:, plus
+ * localhost for local models), and the embedding model downloads from the Hugging Face CDN.
+ * `wasm-unsafe-eval` is required for the ONNX runtime; `style-src unsafe-inline` covers the
+ * inline style attributes the app and its libraries set.
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https:",
+  "font-src 'self'",
+  "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",
+  'worker-src ' + ["'self'", 'blob:'].join(' '),
+  "frame-ancestors 'none'",
+].join('; ')
+
+const SECURITY_HEADERS = {
+  'content-security-policy': CSP,
+  'x-frame-options': 'DENY',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+}
+
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [
     devtools(),
-    nitro({ rollupConfig: { external: [/^@sentry\//] } }),
+    nitro({
+      rollupConfig: { external: [/^@sentry\//] },
+      routeRules: { '/**': { headers: SECURITY_HEADERS } },
+    }),
     tailwindcss(),
     tanstackStart(),
     viteReact(),

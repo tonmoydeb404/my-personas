@@ -549,9 +549,18 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                                   className="max-w-[85%] md:max-w-[62%]"
                                 >
                                   {quoted && (
-                                    <div className="mb-1 flex items-start gap-1 rounded-md border-l-2 border-brand bg-background/60 px-2 py-1 text-[13px] text-muted-foreground">
-                                      <CornerUpLeftIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                                      <span className="line-clamp-2 break-words">{quoted.text}</span>
+                                    <div
+                                      className={cn(
+                                        'mb-1 rounded-md px-2 py-1',
+                                        out ? 'bg-black/10 dark:bg-white/10' : 'bg-muted',
+                                      )}
+                                    >
+                                      <div className="text-[12px] font-medium leading-tight text-brand-ink">
+                                        {quoted.role === 'user' ? 'You' : persona.name}
+                                      </div>
+                                      <div className="line-clamp-1 text-[13px] leading-snug text-muted-foreground">
+                                        {quoted.text}
+                                      </div>
                                     </div>
                                   )}                                  <BubbleContent
                                     className={cn(

@@ -1,7 +1,7 @@
 import { LegalPage } from '#/features/site'
 import { APP_NAME, CONTACT_EMAIL, LEGAL_UPDATED } from '#/lib'
 
-/** Privacy Policy content. Draft: review before launch, see spec 03-landing-auth-legal. */
+/** Privacy Policy content. Reviewed and expanded in spec 21 (no-guardrails policy, sub-processors). */
 export function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy" updated={LEGAL_UPDATED}>
@@ -47,9 +47,10 @@ export function PrivacyPage() {
         <h2>AI providers and your API key</h2>
         <p>
           {APP_NAME} is bring-your-own-key. When you send a message, your chat is sent to the AI
-          provider you selected (for example OpenAI, Anthropic, or Google), using the key you
-          provided. That provider processes your messages under its own terms and privacy policy,
-          and bills your account directly. We recommend reading their policies before you chat.
+          provider you selected — for example OpenRouter, xAI (Grok), Groq, Azure AI Foundry, or
+          any OpenAI-compatible endpoint — using the key you provided. That provider processes
+          your messages under its own terms and privacy policy, and bills your account directly.
+          We recommend reading their policies before you chat.
         </p>
         <p>
           Your API key is encrypted in your browser with a passphrase that only you know,
@@ -60,7 +61,25 @@ export function PrivacyPage() {
         </p>
         <p>
           Your personas, chats and memories are not encrypted this way. They are stored as readable
-          text so they can sync and be searched.
+          text so they can sync and be searched. Memory search can also embed your memories — with
+          the default setting that happens on your device; if you pick a provider embedding model,
+          the memory text is sent to that provider like a chat message would be.
+        </p>
+      </section>
+
+      <section>
+        <h2>No content filtering from us</h2>
+        <p>
+          {APP_NAME} adds <strong>no content moderation, filtering, or “guardrails”</strong> of its
+          own to your chats. What a persona will or won’t say is decided by the model and the
+          provider <em>you</em> choose — some providers restrict certain content, others don’t, and
+          that is between you and them.
+        </p>
+        <p>
+          We take this position deliberately: the app is a space people use to explore themselves,
+          and what you generate with your own key on your own time is your right and your
+          responsibility. You are responsible for the content you generate and for complying with
+          the laws that apply to you.
         </p>
       </section>
 
@@ -68,7 +87,9 @@ export function PrivacyPage() {
         <h2>Where your data lives</h2>
         <p>
           We store your account and content with Appwrite, our backend provider. Google handles
-          sign-in. These providers process data on our behalf to deliver the service.
+          sign-in. When the in-browser embedding model is used, it is downloaded from the Hugging
+          Face CDN, and your memories are embedded on your own device — they are not sent anywhere
+          for that. These providers process data on our behalf to deliver the service.
         </p>
       </section>
 
@@ -90,11 +111,6 @@ export function PrivacyPage() {
           </li>
           <li>Request a copy of your data at the same address.</li>
         </ul>
-      </section>
-
-      <section>
-        <h2>Children</h2>
-        <p>{APP_NAME} isn’t intended for anyone under 13, and we don’t knowingly collect their data.</p>
       </section>
 
       <section>

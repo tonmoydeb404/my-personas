@@ -4,7 +4,11 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import { PwaInstallProvider } from '#/features/pwa'
 import { AppThemeProvider } from '#/features/theme'
+import { startErrorMonitoring } from '#/lib'
 import appCss from '../styles.css?url'
+
+// Client-side error sink (spec 21): tagged console lines + a ring buffer for a future remote sink.
+if (typeof window !== 'undefined') startErrorMonitoring()
 
 export const Route = createRootRoute({
   head: () => ({
