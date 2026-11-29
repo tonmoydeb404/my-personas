@@ -11,9 +11,10 @@ export const styleCardKeys = {
 
 /** The style card of this persona, or `null` before the first measurement. */
 export function useStyleCard(personaId: string | undefined) {
+  const user = useCurrentUser()
   return useQuery({
     queryKey: styleCardKeys.persona(personaId ?? ''),
-    queryFn: async () => await getStyleCardRow(personaId as string),
+    queryFn: async () => await getStyleCardRow(user.$id, personaId as string),
     enabled: Boolean(personaId),
   })
 }

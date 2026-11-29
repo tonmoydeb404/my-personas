@@ -53,11 +53,12 @@ function toStyleCard(row: StyleCardRow): StyleCard {
 }
 
 /** The style card of a user–persona pair, or `null` before the first measurement (spec 15). */
-export async function getStyleCardRow(personaId: string): Promise<StyleCard | null> {
+export async function getStyleCardRow(userId: string, personaId: string): Promise<StyleCard | null> {
   const result = await tablesDB.listRows<StyleCardRow>({
     databaseId,
     tableId: TABLES.styleCards,
-    queries: [Query.equal('personaId', personaId), Query.limit(1)],
+    // The composite index is (userId, personaId); filtering by personaId alone finds no index (400).
+    queries: [Query.equal('userId', userId), Query.equal('personaId', personaId), Query.limit(1)],
   })
   const row = result.rows.at(0)
   return row ? toStyleCard(row) : null
@@ -70,7 +71,7 @@ export async function saveStyleCardRow(
   card: { measured: MeasuredStyle; relationship: RelationshipState },
 ): Promise<StyleCard> {
   const data = JSON.stringify({ v: 1, measured: card.measured })
-  const existing = await getStyleCardRow(personaId)
+  const existing = await getStyleCardRow(userId, personaId)
   if (existing) {
     const row = await tablesDB.updateRow<StyleCardRow>({
       databaseId,
