@@ -75,7 +75,7 @@ export function PersonaSidebar({ userName }: { userName: string }) {
                       active ? 'ring-2 ring-primary' : 'hover:scale-105',
                     )}
                   >
-                    <PersonaAvatar name={p.name} seed={p.id} size={42} />
+                    <PersonaAvatar name={p.name} seed={p.id} avatarId={p.avatarId} size={42} />
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent side="right">{p.name}</TooltipContent>

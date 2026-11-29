@@ -99,7 +99,7 @@ export function SessionDetails({
 
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6">
         <div className="flex flex-col items-center gap-2 text-center">
-          <PersonaAvatar name={persona.name} seed={persona.id} size={84} />
+          <PersonaAvatar name={persona.name} seed={persona.id} avatarId={persona.avatarId} size={84} />
           <h3 className="m-0 text-xl font-medium">{persona.name}</h3>
           {persona.tagline && <p className="m-0 text-[15px] text-muted-foreground">{persona.tagline}</p>}
           <Button variant="outline" size="sm" className="mt-2" onClick={editPersona}>

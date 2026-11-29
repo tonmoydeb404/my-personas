@@ -8,15 +8,25 @@
 
 function requireEnv(name: string, value: string | undefined): string {
   if (!value) {
-    throw new Error(`Missing ${name}. Copy .env.example to .env and fill it in.`)
+    throw new Error(
+      `Missing ${name}. Copy .env.example to .env and fill it in.`,
+    )
   }
   return value
 }
 
 export const appwriteConfig = {
-  endpoint: requireEnv('VITE_APPWRITE_ENDPOINT', import.meta.env.VITE_APPWRITE_ENDPOINT),
-  projectId: requireEnv('VITE_APPWRITE_PROJECT_ID', import.meta.env.VITE_APPWRITE_PROJECT_ID),
+  endpoint: requireEnv(
+    'VITE_APPWRITE_ENDPOINT',
+    import.meta.env.VITE_APPWRITE_ENDPOINT,
+  ),
+  projectId: requireEnv(
+    'VITE_APPWRITE_PROJECT_ID',
+    import.meta.env.VITE_APPWRITE_PROJECT_ID,
+  ),
   databaseId: 'main',
+  /** Storage bucket for persona avatars (spec 22); defined in `appwrite.config.json`. */
+  avatarBucketId: 'avatars',
 } as const
 
 /** Table IDs in the `main` database. Keep in sync with `appwrite.config.json`. */

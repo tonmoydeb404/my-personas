@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronLeftIcon } from 'lucide-react'
@@ -20,6 +20,7 @@ import {
   FieldLegend,
   FieldSet,
   Input,
+  PersonaAvatar,
   Spinner,
   Textarea,
 } from '#/components'
@@ -31,6 +32,11 @@ import {
   useUpdatePersona,
 } from '#/data'
 import type { Persona } from '#/data'
+import {
+  deleteAvatarImage,
+  uploadAvatarImage,
+  validateAvatarFile,
+} from '#/lib/appwrite'
 import type { PersonaDraft } from '#/lib/personas'
 import { ModelPicker } from './model-picker'
 import { PersonaGenerator } from './persona-generator'
@@ -86,6 +92,19 @@ export function PersonaFields({
   )
   const [isolated, setIsolated] = useState(persona?.isolated ?? false)
   const [error, setError] = useState<string | null>(null)
+  // Avatar (spec 22): a picked file previews locally and uploads on save; removal only takes
+  // effect on save, so cancelling the form never loses the stored image.
+  const existingAvatarId = persona?.avatarId ?? null
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
+  const [removeAvatar, setRemoveAvatar] = useState(false)
+  const [avatarError, setAvatarError] = useState<string | null>(null)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
+  // Revoke the local object URL when replaced and when the form goes away.
+  useEffect(() => {
+    if (!avatarPreview) return
+    return () => URL.revokeObjectURL(avatarPreview)
+  }, [avatarPreview])
   // Fall back to the first connection when none is chosen yet (or the chosen one was deleted).
   const activeConnection =
     connections.find((c) => c.id === connectionId) ?? connections.at(0)
@@ -106,16 +125,50 @@ export function PersonaFields({
     setSystemPrompt(draft.systemPrompt)
   }
 
+  const pickAvatar = (file: File | undefined) => {
+    setAvatarError(null)
+    if (!file) return
+    const problem = validateAvatarFile(file)
+    if (problem) return setAvatarError(problem)
+    setRemoveAvatar(false)
+    setAvatarFile(file)
+    setAvatarPreview(URL.createObjectURL(file))
+  }
+
+  const removeChosenAvatar = () => {
+    setAvatarFile(null)
+    setAvatarPreview(null)
+    setRemoveAvatar(true)
+  }
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    const trimmedModel = modelId.trim()
+    if (!name.trim()) return setError('Give your persona a name.')
+    if (!systemPrompt.trim())
+      return setError('Describe how this persona talks and behaves.')
+
+    // Upload a picked image before the row is written, so the row never points at a missing
+    // file; a failed save then cleans the orphan up.
+    const originalAvatarId = persona?.avatarId ?? null
+    let uploadedAvatarId: string | null = null
+    if (avatarFile) {
+      try {
+        uploadedAvatarId = await uploadAvatarImage(avatarFile)
+      } catch {
+        return setError('Couldn’t upload the image. Try again.')
+      }
+    }
+    const avatarId =
+      uploadedAvatarId ?? (removeAvatar ? null : originalAvatarId)
+
     const input = {
       name: name.trim(),
       tagline: tagline.trim(),
       systemPrompt: systemPrompt.trim(),
+      avatarId,
       chatModel:
-        activeConnection && trimmedModel
-          ? { connectionId: activeConnection.id, modelId: trimmedModel }
+        activeConnection && modelId.trim()
+          ? { connectionId: activeConnection.id, modelId: modelId.trim() }
           : null,
       // An empty background model means "same as the chat model" (spec 14).
       memoryModel:
@@ -135,15 +188,15 @@ export function PersonaFields({
           : null,
       isolated,
     }
-    if (!input.name) return setError('Give your persona a name.')
-    if (!input.systemPrompt)
-      return setError('Describe how this persona talks and behaves.')
 
     setError(null)
     try {
       const saved = persona
         ? await update.mutateAsync(input)
         : await create.mutateAsync(input)
+      // The stored image is deleted only after the row points away from it (best effort).
+      if (originalAvatarId && avatarId !== originalAvatarId)
+        void deleteAvatarImage(originalAvatarId)
       if (onSaved) onSaved(saved)
       else
         await navigate({
@@ -151,6 +204,7 @@ export function PersonaFields({
           params: { personaId: saved.id },
         })
     } catch {
+      if (uploadedAvatarId) void deleteAvatarImage(uploadedAvatarId)
       setError(
         'Couldn’t save the persona. Check your connection and try again.',
       )
@@ -173,6 +227,56 @@ export function PersonaFields({
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
+              <Field>
+                <FieldLabel htmlFor={`${id}-avatar-file`}>Avatar</FieldLabel>
+                <div className="flex items-center gap-4">
+                  <PersonaAvatar
+                    name={name}
+                    seed={persona?.id ?? 'new'}
+                    size={72}
+                    avatarId={removeAvatar ? null : existingAvatarId}
+                    src={avatarPreview}
+                  />
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => avatarInputRef.current?.click()}
+                      >
+                        Upload image…
+                      </Button>
+                      {(avatarFile || (existingAvatarId && !removeAvatar)) && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={removeChosenAvatar}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
+                    <FieldDescription>
+                      Optional. JPG, PNG, WebP or GIF up to 4 MB — shown
+                      everywhere the persona appears.
+                    </FieldDescription>
+                    <FieldError>{avatarError}</FieldError>
+                  </div>
+                </div>
+                <input
+                  ref={avatarInputRef}
+                  id={`${id}-avatar-file`}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  onChange={(e) => {
+                    pickAvatar(e.target.files?.[0])
+                    e.target.value = ''
+                  }}
+                />
+              </Field>
               <Field>
                 <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
                 <Input

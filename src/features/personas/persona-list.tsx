@@ -116,7 +116,7 @@ export function PersonaList() {
               <Item key={p.id} asChild>
                 <Link to="/app/$personaId" params={{ personaId: p.id }}>
                   <ItemMedia>
-                    <PersonaAvatar name={p.name} seed={p.id} />
+                    <PersonaAvatar name={p.name} seed={p.id} avatarId={p.avatarId} />
                   </ItemMedia>
                   <ItemContent className="min-w-0">
                     <ItemTitle className="w-full min-w-0 justify-between gap-2">

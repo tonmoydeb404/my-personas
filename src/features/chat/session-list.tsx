@@ -82,7 +82,7 @@ export function SessionList({ persona }: { persona: Persona }) {
             <ChevronLeftIcon />
           </Link>
         </Button>
-        <PersonaAvatar name={persona.name} seed={persona.id} size={41} />
+        <PersonaAvatar name={persona.name} seed={persona.id} avatarId={persona.avatarId} size={41} />
         <div className="min-w-0">
           <h1 className="m-0 truncate text-lg font-medium tracking-[-0.008em]">
             {persona.name}

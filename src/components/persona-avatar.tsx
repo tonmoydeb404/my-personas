@@ -1,4 +1,5 @@
-import { Avatar, AvatarFallback } from './ui'
+import { avatarPreviewUrl } from '#/lib/appwrite'
+import { Avatar, AvatarFallback, AvatarImage } from './ui'
 
 /** Background and text colors per avatar tint. */
 const tints = {
@@ -18,22 +19,40 @@ function tintFor(seed: string): keyof typeof tints {
 }
 
 /**
- * A persona's avatar: the shadcn `Avatar` with an initial. Personas have no uploaded image yet, so
- * a tint tells them apart. The tint is derived from `seed` (use the persona id) and is not stored.
- * Leading titles ("Coach", "Chef") are skipped when picking the initial.
+ * A persona's avatar: the uploaded image when the persona has one (spec 22), otherwise the
+ * shadcn `Avatar` with an initial. The tint is derived from `seed` (use the persona id) and is
+ * not stored. Leading titles ("Coach", "Chef") are skipped when picking the initial.
  *
- * @param seed - stable value that decides the color; defaults to the name.
+ * @param seed - stable value that decides the fallback color; defaults to the name.
  * @param size - pixel size (the shadcn avatar sizes are fixed steps, and the app's rows need more).
  */
-export function PersonaAvatar({ name, seed = name, size = 51 }: { name: string; seed?: string; size?: number }) {
+export function PersonaAvatar({
+  name,
+  seed = name,
+  size = 51,
+  avatarId,
+  src,
+}: {
+  name: string
+  seed?: string
+  size?: number
+  avatarId?: string | null
+  /** Image shown instead of the stored file — the form passes the local preview here. */
+  src?: string | null
+}) {
   const initial =
     name
       .replace(/^(Coach|Chef|Dr\.?)\s+/i, '')
       .charAt(0)
       .toUpperCase() || '?'
+  const resolvedSrc = src ?? (avatarId ? avatarPreviewUrl(avatarId) : null)
   return (
     <Avatar style={{ width: size, height: size }} aria-hidden="true">
-      <AvatarFallback className={tints[tintFor(seed)]} style={{ fontSize: size * 0.37, fontWeight: 600 }}>
+      {resolvedSrc && <AvatarImage src={resolvedSrc} alt="" loading="lazy" />}
+      <AvatarFallback
+        className={tints[tintFor(seed)]}
+        style={{ fontSize: size * 0.37, fontWeight: 600 }}
+      >
         {initial}
       </AvatarFallback>
     </Avatar>

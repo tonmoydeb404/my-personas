@@ -33,6 +33,7 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [19](19-polish.md)                          | Polish (cost, lazy proactivity, reply-to)                 | done                               |
 | [21](21-hardening.md)                       | Hardening (CSP, legal, evals, error sink)                 | done                               |
 | [20](20-persona-creator.md)                 | Persona creator (draft a persona from a prompt)           | done (browser check pending)       |
+| [22](22-persona-avatars.md)                 | Persona avatars (user-uploaded images)                    | done (browser check pending)       |
 | [16](16-mobile-polish.md)                   | Mobile polish (safe areas, touch, composer, PWA manifest) | done                               |
 | [17](17-pwa-install.md)                     | PWA service worker and install prompt                     | done                               |
 | [18](18-mobile-app-bar.md)                  | Mobile app bar (bottom navigation on phones)              | done                               |

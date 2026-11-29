@@ -425,7 +425,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
               <ChevronLeftIcon />
             </Link>
           </Button>
-          <PersonaAvatar name={persona.name} seed={persona.id} size={41} />
+          <PersonaAvatar name={persona.name} seed={persona.id} avatarId={persona.avatarId} size={41} />
           <div className="min-w-0">
             <div className="truncate text-lg font-medium tracking-[-0.008em]">{persona.name}</div>
             <div className="truncate text-[13px] text-muted-foreground">

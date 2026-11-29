@@ -9,8 +9,12 @@ export function parseModelRef(raw: string | null | undefined): ModelRef | null {
     if (
       typeof value === 'object' &&
       value !== null &&
-      'connectionId' in value && typeof value.connectionId === 'string' && value.connectionId &&
-      'modelId' in value && typeof value.modelId === 'string' && value.modelId
+      'connectionId' in value &&
+      typeof value.connectionId === 'string' &&
+      value.connectionId &&
+      'modelId' in value &&
+      typeof value.modelId === 'string' &&
+      value.modelId
     ) {
       return { connectionId: value.connectionId, modelId: value.modelId }
     }
@@ -27,6 +31,8 @@ export type Persona = {
   tagline: string
   /** The persona card: who they are and how they talk. Sent as the system prompt. */
   systemPrompt: string
+  /** A file id in the `avatars` bucket, or `null` when the persona has no image (spec 22). */
+  avatarId: string | null
   /** The model that answers for this persona, or `null` until the user picks one. */
   chatModel: ModelRef | null
   /** The cheap model for background work (summaries, memory); `null` = same as `chatModel` (spec 14). */
@@ -44,6 +50,7 @@ export type PersonaInput = {
   name: string
   tagline: string
   systemPrompt: string
+  avatarId: string | null
   chatModel: ModelRef | null
   memoryModel: ModelRef | null
   embeddingModel: ModelRef | null
