@@ -336,7 +336,7 @@ Each step is a releasable feature and becomes its own commits.
 3. Which small **in-browser embedding model** to ship as the default (decide after measuring download size and speed on a phone).
 4. App name and contact email for the legal pages (still placeholders).
 
-Resolved: the launch provider is **xAI Grok** (not Groq). Embeddings are a separate, multi-option setting with an in-browser default. Multiple connections per provider and mid-chat model switching are first-class.
+Resolved: the launch provider is **xAI Grok** (not Groq). Embeddings are a separate, multi-option setting with an in-browser default. Multiple connections per provider and mid-chat model switching are first-class. Guardrails policy (owner, 2026-11-29): the app adds none — see spec 21 and the legal pages.
 
 ## 18. Out of scope for now
 
