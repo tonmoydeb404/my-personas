@@ -10,6 +10,7 @@ import {
   Input,
   Spinner,
 } from '#/components'
+import { InstallAppCard } from '#/features/pwa'
 import { PERSONA_LIMITS, useCurrentUser, useProfile, useUpdateProfile } from '#/data'
 import { SettingsPageShell } from './settings-page-shell'
 import { SettingsCard } from './settings-ui'
@@ -84,6 +85,8 @@ export function ProfilePage() {
           <Input id={`${id}-email`} value={user.email} readOnly name="email" autoComplete="email" />
         </Field>
       </SettingsCard>
+
+      <InstallAppCard />
     </SettingsPageShell>
   )
 }

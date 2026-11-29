@@ -49,6 +49,22 @@ export async function listMessages(chatId: string): Promise<Array<Message>> {
 }
 
 /**
+ * The user's latest messages in one persona's chats, oldest not guaranteed — newest first,
+ * for style measurement (spec 15). Row security keeps them to the caller's own rows.
+ */
+export async function listUserMessagesByPersona(
+  personaId: string,
+  limit = 300,
+): Promise<Array<{ id: string; text: string; createdAt: string }>> {
+  const result = await tablesDB.listRows<MessageRow>({
+    databaseId,
+    tableId: TABLES.messages,
+    queries: [Query.equal('personaId', personaId), Query.equal('role', 'user'), Query.orderDesc('$createdAt'), Query.limit(limit)],
+  })
+  return result.rows.map((row) => ({ id: row.$id, text: decodeParts(row.parts), createdAt: row.$createdAt }))
+}
+
+/**
  * Stores a message and updates the chat's preview and timestamp.
  * A chat that still has the default title is renamed after its first user message.
  */

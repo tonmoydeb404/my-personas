@@ -6,6 +6,7 @@ import { connectionKeys } from '../connections'
 import { memoryKeys } from '../memories'
 import { personaKeys } from '../personas'
 import { profileKeys } from '../profile'
+import { styleCardKeys } from '../style-cards'
 
 /**
  * Keeps the cache fresh across tabs and devices.
@@ -27,6 +28,7 @@ export function useRealtimeSync(): void {
         TABLES.memories,
         TABLES.providerConfigs,
         TABLES.profiles,
+        TABLES.styleCards,
       ],
       (event) => {
         const touches = (table: string) =>
@@ -41,6 +43,8 @@ export function useRealtimeSync(): void {
         }
         if (touches(TABLES.memories))
           void queryClient.invalidateQueries({ queryKey: memoryKeys.all })
+        if (touches(TABLES.styleCards))
+          void queryClient.invalidateQueries({ queryKey: styleCardKeys.all })
         if (touches(TABLES.providerConfigs))
           void queryClient.invalidateQueries({ queryKey: connectionKeys.all })
         if (touches(TABLES.profiles))

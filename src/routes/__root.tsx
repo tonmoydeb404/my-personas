@@ -2,6 +2,7 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
+import { PwaInstallProvider } from '#/features/pwa'
 import { AppThemeProvider } from '#/features/theme'
 import appCss from '../styles.css?url'
 
@@ -53,7 +54,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <AppThemeProvider>{children}</AppThemeProvider>
+        <AppThemeProvider>
+          <PwaInstallProvider>{children}</PwaInstallProvider>
+        </AppThemeProvider>
         <TanStackDevtools
           config={{
             position: 'bottom-right',

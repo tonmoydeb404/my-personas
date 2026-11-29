@@ -41,3 +41,19 @@ export function useUpdateProfile() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKeys.all }),
   })
 }
+
+/** Turns style adaptation on or off for one persona (spec 15). */
+export function useSetAdaptationOff() {
+  const queryClient = useQueryClient()
+  const { data: profile } = useProfile()
+  return useMutation({
+    mutationFn: (input: { personaId: string; off: boolean }) => {
+      if (!profile) throw new Error('Profile not loaded.')
+      const current = new Set(profile.adaptationOff)
+      if (input.off) current.add(input.personaId)
+      else current.delete(input.personaId)
+      return updateProfile(profile.id, { settings: { ...profile.settings, adaptationOff: [...current] } })
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKeys.all }),
+  })
+}

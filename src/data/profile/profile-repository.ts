@@ -23,6 +23,9 @@ function toProfile(row: ProfileRow): Profile {
     vault: parseVaultRecord(row.vault),
     settings,
     onboardedAt: typeof settings.onboardedAt === 'string' ? settings.onboardedAt : null,
+    adaptationOff: Array.isArray(settings.adaptationOff)
+      ? settings.adaptationOff.filter((id): id is string => typeof id === 'string')
+      : [],
   }
 }
 

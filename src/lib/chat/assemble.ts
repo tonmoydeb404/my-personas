@@ -41,6 +41,10 @@ export function assembleContext(params: {
   personaMemories?: ReadonlyArray<string>
   /** Ranked memory lines specific to this chat (spec 14). */
   chatMemories?: ReadonlyArray<string>
+  /** The measured style line, when adaptation is on (spec 15). */
+  styleLine?: string
+  /** The relationship tone hint, when adaptation is on (spec 15). */
+  relationshipLine?: string
   /** Text of the chat's rolling summary, when one exists. */
   summary?: string | null
   /** The selected model's context window, from the provider registry. */
@@ -56,6 +60,8 @@ export function assembleContext(params: {
     memoryBlock('What you remember about the user', params.userMemories),
     memoryBlock('What you remember about this person and your history together', params.personaMemories),
     memoryBlock('What you remember about this conversation', params.chatMemories),
+    params.styleLine?.trim(),
+    params.relationshipLine?.trim(),
     summary ? `Earlier in this chat (summary):\n${summary}` : '',
     clockLine(params.now ?? new Date()),
   ]

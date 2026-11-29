@@ -3,8 +3,9 @@ import type { ReactNode } from 'react'
 import { Button, PersonaAvatar, Separator } from '#/components'
 import { useEditPersona } from '#/features/personas'
 import { RememberPanel } from '#/features/memory'
+import { renderRelationshipLine, renderStyleLine } from '#/lib/memory'
 import { PROVIDERS } from '#/lib/providers'
-import { useChatSummary } from '#/data'
+import { useChatSummary, useProfile, useSetAdaptationOff, useStyleCard } from '#/data'
 import type { Chat, ChatModelResolution, Message, Persona } from '#/data'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -36,6 +37,10 @@ function totalUsage(messages: ReadonlyArray<Message>) {
   return seen ? { input, output } : null
 }
 
+/** Strips the prompt-only meta sentences from the style line for display (spec 15). */
+const displayStyle = (line: string) =>
+  line.replace('Style notes: ', '').replace(' Mirror this naturally — do not mention it.', '')
+
 /**
  * The session details side panel (spec 13): who the chat is with, which model answers, and how big
  * the conversation is. Inline beside the thread on desktop; covers the screen on phones.
@@ -55,6 +60,10 @@ export function SessionDetails({
 }) {
   const editPersona = useEditPersona()
   const { data: summary } = useChatSummary(chat.id)
+  const { data: profile } = useProfile()
+  const setAdaptationOff = useSetAdaptationOff()
+  const { data: styleCard } = useStyleCard(persona.id)
+  const adaptationOff = (profile?.adaptationOff ?? []).includes(persona.id)
   const usage = totalUsage(messages)
   const first = messages.at(0)
 
@@ -120,6 +129,30 @@ export function SessionDetails({
             ) : (
               <span className="text-muted-foreground">The whole chat is sent as is</span>
             )}
+          </Row>
+          <Row label="Adapts to you">
+            {adaptationOff ? (
+              <>Off for this persona</>
+            ) : styleCard && styleCard.measured.sample > 0 ? (
+              <>
+                {displayStyle(renderStyleLine(styleCard.measured))}
+                <span className="mt-1 block text-[13px] text-muted-foreground">
+                  {renderRelationshipLine(styleCard.relationship)}
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">Not enough messages yet</span>
+            )}
+            <span className="mt-1 block">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={setAdaptationOff.isPending}
+                onClick={() => void setAdaptationOff.mutateAsync({ personaId: persona.id, off: !adaptationOff }).catch(() => {})}
+              >
+                {adaptationOff ? 'Turn on' : 'Turn off'}
+              </Button>
+            </span>
           </Row>
         </dl>
 

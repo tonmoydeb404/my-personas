@@ -58,6 +58,22 @@ describe('assembleContext', () => {
     expect(system).not.toContain('What you remember')
   })
 
+  it('places the style and relationship lines after memories, before the summary (spec 15)', () => {
+    const { system } = assembleContext({
+      personaCard: 'Kai.',
+      history: [],
+      personaMemories: ['- (relationship) Trains with Kai weekly'],
+      styleLine: 'Style notes: the user writes very short messages.',
+      relationshipLine: 'You know each other fairly well.',
+      summary: 'Met at the conference.',
+      contextWindow: 8192,
+    })
+    expect(system).toContain('Style notes: the user writes very short messages.')
+    expect(system).toContain('You know each other fairly well.')
+    expect(system.indexOf('What you remember about this person')).toBeLessThan(system.indexOf('Style notes:'))
+    expect(system.indexOf('Style notes:')).toBeLessThan(system.indexOf('Earlier in this chat'))
+  })
+
   it('drops the oldest turns first and reports how many', () => {
     // Fat turns so the budget actually binds: ~80 tokens each against a 2048 budget.
     const fat = (i: number) => ({ role: i % 2 === 0 ? ('user' as const) : ('assistant' as const), text: `m${i} ${'x'.repeat(300)}` })

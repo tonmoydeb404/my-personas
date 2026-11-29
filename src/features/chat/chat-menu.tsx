@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { EllipsisVerticalIcon, InfoIcon, TextCursorInputIcon, Trash2Icon, UserPenIcon } from 'lucide-react'
+import { DownloadIcon, EllipsisVerticalIcon, InfoIcon, TextCursorInputIcon, Trash2Icon, UserPenIcon } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +27,7 @@ import {
   Spinner,
 } from '#/components'
 import { useEditPersona } from '#/features/personas'
+import { usePwaInstall } from '#/features/pwa'
 import { ThemeMenuItems } from '#/features/theme'
 import { CHAT_TITLE_MAX, useDeleteChat, useRenameChat } from '#/data'
 import type { Chat, Persona } from '#/data'
@@ -139,6 +140,7 @@ export function ChatMenu({
   onShowDetails: () => void
 }) {
   const editPersona = useEditPersona()
+  const { canInstall, openInstall } = usePwaInstall()
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
 
   return (
@@ -164,6 +166,11 @@ export function ChatMenu({
           <DropdownMenuSeparator />
           <ThemeMenuItems />
           <DropdownMenuSeparator />
+          {canInstall && (
+            <DropdownMenuItem onSelect={openInstall}>
+              <DownloadIcon /> Install app
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem variant="destructive" onSelect={() => setDialog('delete')}>
             <Trash2Icon /> Delete chat
           </DropdownMenuItem>

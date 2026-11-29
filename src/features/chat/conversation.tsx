@@ -50,14 +50,17 @@ import {
   useCurrentUser,
   useMessages,
   usePersonaMemories,
+  useProfile,
+  useRefreshStyleCard,
   useSaveSummary,
+  useStyleCard,
   useVault,
 } from '#/data'
 import type { Chat, ChatModelResolution, Message as ChatMessage, Persona } from '#/data'
 import { formatDayLabel, formatMessageTime } from '#/lib'
 import { assembleContext, describeChatError, streamBubbles, summarizeChat, typingDelayMs } from '#/lib/chat'
 import type { ChatError } from '#/lib/chat'
-import { extractMemories, renderMemoryLines, retrieveMemories, MEMORY_TOP_K } from '#/lib/memory'
+import { extractMemories, renderMemoryLines, renderRelationshipLine, renderStyleLine, retrieveMemories, MEMORY_TOP_K } from '#/lib/memory'
 import { contextWindowFor, createChatModel, PROVIDERS } from '#/lib/providers'
 import { ChatMenu } from './chat-menu'
 import { ReplyNotice } from './reply-notice'
@@ -96,6 +99,9 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
   const { data: summaryRow } = useChatSummary(chat.id)
   const { data: personaMemoriesData } = usePersonaMemories(persona.id)
   const { data: chatMemoriesData } = useChatMemories(chat.id)
+  const { data: profile } = useProfile()
+  const { data: styleCard } = useStyleCard(persona.id)
+  const refreshStyleCard = useRefreshStyleCard(persona.id)
   const { data: connections = [], isPending: connectionsPending } = useConnections()
   const vault = useVault()
   const readApiKey = useApiKeyReader()
@@ -204,6 +210,14 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
     void runMemoryPass(messages).catch(() => {})
   }, [isPending, messages])
 
+  // Re-measure the style card once per chat open (spec 15); it shifts slowly by design.
+  const styleRefreshedRef = useRef(false)
+  useEffect(() => {
+    if (styleRefreshedRef.current) return
+    styleRefreshedRef.current = true
+    void refreshStyleCard.mutateAsync().catch(() => {})
+  }, [refreshStyleCard])
+
   /** Asks the persona's model to answer `history` and shows the reply bubble by bubble. */
   const generateReply = async (history: Array<ChatMessage>) => {
     if (resolution.status !== 'ready') return
@@ -231,11 +245,15 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
       const personaRanked = retrieveMemories(memories.persona, query, MEMORY_TOP_K.persona, now)
       const chatRanked = retrieveMemories(chatMemoriesData ?? [], query, MEMORY_TOP_K.chat, now)
       void touchMemories([...userRanked, ...personaRanked, ...chatRanked]).catch(() => {})
+      // Style adaptation (spec 15): the measured line and relationship hint, unless turned off.
+      const adaptationOn = !(profile?.adaptationOff ?? []).includes(persona.id)
       const assembled = assembleContext({
         personaCard: persona.systemPrompt,
         userMemories: renderMemoryLines(userRanked),
         personaMemories: renderMemoryLines(personaRanked),
         chatMemories: renderMemoryLines(chatRanked),
+        styleLine: adaptationOn && styleCard ? renderStyleLine(styleCard.measured) : undefined,
+        relationshipLine: adaptationOn && styleCard ? renderRelationshipLine(styleCard.relationship) : undefined,
         summary: summaryRow?.text,
         history,
         contextWindow: contextWindowFor(connection.provider, modelId),

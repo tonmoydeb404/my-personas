@@ -1,6 +1,9 @@
 import type { VaultRecord } from '#/lib/vault'
 
-/** The signed-in user's profile row (architecture section 5). */
+/** Contents of `profiles.settings`. Only the keys the app reads are typed. */
+export type ProfileSettings = { onboardedAt?: string; adaptationOff?: string[] } & Record<string, unknown>
+
+/** The user's profile row (architecture section 5). */
 export type Profile = {
   id: string
   displayName: string
@@ -10,10 +13,9 @@ export type Profile = {
   settings: ProfileSettings
   /** ISO time the user finished onboarding, or `null` if they have not (spec 07). */
   onboardedAt: string | null
+  /** Personas whose style adaptation is turned off (spec 15). */
+  adaptationOff: Array<string>
 }
-
-/** Contents of `profiles.settings`. Only the keys the app reads are typed. */
-export type ProfileSettings = { onboardedAt?: string } & Record<string, unknown>
 
 /** Reads the `settings` column. Anything that is not a JSON object becomes an empty object. */
 export function parseProfileSettings(raw: string | null | undefined): ProfileSettings {
