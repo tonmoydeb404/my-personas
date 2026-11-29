@@ -386,6 +386,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
       const adaptationOn = !(profile?.adaptationOff ?? []).includes(persona.id)
       const assembled = assembleContext({
         personaCard: persona.systemPrompt,
+        voiceSamples: persona.voiceSamples,
         userMemories: renderMemoryLines(userRanked),
         personaMemories: renderMemoryLines(personaRanked),
         chatMemories: renderMemoryLines(chatRanked),

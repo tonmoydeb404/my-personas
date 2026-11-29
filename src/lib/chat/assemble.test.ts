@@ -73,6 +73,33 @@ describe('assembleContext', () => {
     expect(system.indexOf(CONTEXT_RULES)).toBeLessThan(system.indexOf('What you remember about the user'))
   })
 
+  it('renders voice samples between the card and the rules (spec 32)', () => {
+    const { system } = assembleContext({
+      personaCard: 'You are Kai.',
+      voiceSamples: [{ user: 'feeling kinda off today', reply: 'rough day?' }],
+      history: history(2),
+      contextWindow: 8192,
+    })
+    expect(system).toContain(
+      'Examples of how you text (match this voice, do not copy them literally):\nUser: feeling kinda off today\nYou: rough day?',
+    )
+    expect(system.indexOf('You are Kai.')).toBeLessThan(system.indexOf('Examples of how you text'))
+    expect(system.indexOf('Examples of how you text')).toBeLessThan(system.indexOf(TEXTING_RULES))
+  })
+
+  it('omits the samples layer when the persona has none, and skips blank rows (spec 32)', () => {
+    const without = assembleContext({ personaCard: 'Kai.', history: [], contextWindow: 8192 })
+    expect(without.system).not.toContain('Examples of how you text')
+
+    const blank = assembleContext({
+      personaCard: 'Kai.',
+      voiceSamples: [{ user: '   ', reply: 'hi' }],
+      history: [],
+      contextWindow: 8192,
+    })
+    expect(blank.system).not.toContain('Examples of how you text')
+  })
+
   it('places the style and relationship lines after memories, before the summary (spec 15)', () => {
     const { system } = assembleContext({
       personaCard: 'Kai.',

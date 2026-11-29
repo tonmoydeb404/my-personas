@@ -4,17 +4,22 @@ import type { ProviderId } from '../providers'
 
 /**
  * One-shot persona drafting (spec 20): the user describes a persona in a sentence and the
- * model writes the three fields a persona needs — `name`, `tagline` and the persona card.
- * With an existing draft the idea is a change request against it (spec 25), so revisions
- * need no full re-description. Runs on the user's own connection exactly like a chat reply
- * does; nothing is saved here.
+ * model writes the fields a persona needs — `name`, `tagline`, the persona card and the
+ * voice samples (spec 32). With an existing draft the idea is a change request against it
+ * (spec 25), so revisions need no full re-description. Runs on the user's own connection
+ * exactly like a chat reply does; nothing is saved here.
  */
+
+/** One drafted example exchange, matching `data`'s `VoiceSample` structurally. */
+export type DraftSample = { user: string; reply: string }
 
 /** A persona the model drafted. Plain strings; the UI clamps them before applying. */
 export type PersonaDraft = {
   name: string
   tagline: string
   systemPrompt: string
+  /** Example exchanges in the persona's voice; empty when the model sent none. */
+  samples: Array<DraftSample>
 }
 
 /** Thrown when the model's reply holds no readable persona JSON. */
@@ -24,14 +29,19 @@ export class DraftParseError extends Error {
   }
 }
 
+/** Local caps for drafted samples; the stored-form parser (`parseVoiceSamples`) clamps again. */
+const SAMPLE_LIMIT = 5
+const SAMPLE_CHARS = 240
+
 const DRAFT_SYSTEM = `You draft personas for a texting app where each persona is a character who messages the user like a real person texting.
 
 Reply with ONLY a JSON object — no markdown fences, no commentary — shaped exactly like this:
-{"name": "...", "tagline": "...", "systemPrompt": "..."}
+{"name": "...", "tagline": "...", "systemPrompt": "...", "samples": [{"user": "...", "reply": "..."}]}
 
 - "name": the persona's name, at most 40 characters.
 - "tagline": one short line, under 80 characters, saying what the persona is.
 - "systemPrompt": the persona card, 120 to 250 words, written as instructions in second person ("You are…", "You talk…").
+- "samples": exactly 3 example exchanges showing how the persona texts — one short user line and one short persona reply each ("user" asks or says something everyday, "reply" answers in the persona's own voice). Real-feeling, in the idea's language, never generic filler.
 
 The persona card must cover:
 - Who the persona is: background, expertise, personality, and how they relate to the user.
@@ -42,7 +52,7 @@ const WEB_SEARCH_RULE = `
 Web results may be attached to this request. Ground the persona in verifiable, current facts about the person or character — their public voice, recent work, how they actually talk — instead of guessing from memory. Never invent events.`
 
 const REVISION_RULE = `
-An existing draft is provided. Treat the idea as a change request against that draft: apply exactly what the idea asks, keep everything else — facts, voice, relationships, structure — unchanged, and still reply with the full JSON object for the revised persona.`
+An existing draft is provided. Treat the idea as a change request against that draft: apply exactly what the idea asks, keep everything else — facts, voice, relationships, structure, samples — unchanged, and still reply with the full JSON object for the revised persona.`
 
 /**
  * Builds the system prompt and user prompt for one draft (spec 20/25). Extracted as a pure
@@ -83,7 +93,8 @@ export function webSearchProviderOptions(
  * Extracts the persona JSON from a model reply. Models wrap JSON in fences or prose despite
  * instructions, so it takes the first `{` to the last `}` and validates loosely: `name` and
  * `systemPrompt` must be non-empty strings; an empty or missing `tagline` is fine (the user
- * types one). Returns `null` when nothing usable is there.
+ * types one); `samples` are optional and clamped (missing or malformed entries degrade to an
+ * empty list). Returns `null` when nothing usable is there.
  */
 export function parsePersonaDraft(raw: string): PersonaDraft | null {
   const start = raw.indexOf('{')
@@ -103,7 +114,18 @@ export function parsePersonaDraft(raw: string): PersonaDraft | null {
   const systemPrompt =
     typeof record.systemPrompt === 'string' ? record.systemPrompt.trim() : ''
   if (!name || !systemPrompt) return null
-  return { name, tagline, systemPrompt }
+  const samples: Array<DraftSample> = []
+  if (Array.isArray(record.samples)) {
+    for (const entry of record.samples) {
+      if (typeof entry !== 'object' || entry === null) continue
+      const item = entry as Record<string, unknown>
+      const user = typeof item.user === 'string' ? item.user.trim().slice(0, SAMPLE_CHARS) : ''
+      const reply = typeof item.reply === 'string' ? item.reply.trim().slice(0, SAMPLE_CHARS) : ''
+      if (user && reply) samples.push({ user, reply })
+      if (samples.length === SAMPLE_LIMIT) break
+    }
+  }
+  return { name, tagline, systemPrompt, samples }
 }
 
 /**

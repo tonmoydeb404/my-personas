@@ -44,7 +44,8 @@ const IDEA_LIMIT = 2000
 /**
  * The "Draft with AI" card on the new-persona and edit-persona pages (spec 20, revised by
  * spec 25): describe a persona — or a change to the draft already in the fields below — and
- * a model of the user's choice fills the form's name, tagline and persona card for review.
+ * a model of the user's choice fills the form's name, tagline, persona card and voice
+ * samples (spec 32) for review.
  * The current fields always travel along as the existing draft, so short change requests
  * like "make him older" work without retyping the persona. The drafting model is picked
  * here, inside the card, is independent of the persona's own model slots, and the card
@@ -119,6 +120,7 @@ export function PersonaGenerator(props: {
       name: value.name.slice(0, PERSONA_LIMITS.name),
       tagline: value.tagline.slice(0, PERSONA_LIMITS.tagline),
       systemPrompt: value.systemPrompt,
+      samples: value.samples,
     })
     setApplied(true)
     setDraft(null)
@@ -279,7 +281,8 @@ export function PersonaGenerator(props: {
             <AlertDialogHeader>
               <AlertDialogTitle>Apply the new draft?</AlertDialogTitle>
               <AlertDialogDescription>
-                It replaces the name, tagline and persona card below.
+                It replaces the name, tagline, persona card and voice samples
+                below.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

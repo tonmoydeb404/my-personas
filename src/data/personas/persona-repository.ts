@@ -8,7 +8,7 @@ import {
   tablesDB,
 } from '#/lib/appwrite'
 import { deleteChat } from '../chats/chat-repository'
-import { parseModelRef } from './persona'
+import { parseModelRef, parseVoiceSamples } from './persona'
 import type { Persona, PersonaInput } from './persona'
 
 type PersonaRow = Models.Row & {
@@ -17,6 +17,8 @@ type PersonaRow = Models.Row & {
   tagline?: string | null
   avatarId?: string | null
   systemPrompt: string
+  /** JSON of `{user, reply}` example exchanges (spec 32); null when the persona has none. */
+  voiceSamples?: string | null
   chatModel?: string | null
   memoryModel?: string | null
   embeddingModel?: string | null
@@ -33,6 +35,7 @@ function toPersona(row: PersonaRow): Persona {
     name: row.name,
     tagline: row.tagline ?? '',
     systemPrompt: row.systemPrompt,
+    voiceSamples: parseVoiceSamples(row.voiceSamples),
     avatarId: row.avatarId ?? null,
     chatModel: parseModelRef(row.chatModel),
     memoryModel: parseModelRef(row.memoryModel),
@@ -44,12 +47,14 @@ function toPersona(row: PersonaRow): Persona {
   }
 }
 
-/** The columns written for a persona edit. Model refs are stored as JSON text, or cleared with `null`. */
+/** The columns written for a persona edit. Model refs and samples are stored as JSON text, or cleared with `null`. */
 function toColumns(input: PersonaInput) {
   return {
     name: input.name,
     tagline: input.tagline,
     systemPrompt: input.systemPrompt,
+    // An empty sample list stores as null, matching the other optional columns.
+    voiceSamples: input.voiceSamples.length > 0 ? JSON.stringify(input.voiceSamples) : null,
     avatarId: input.avatarId,
     chatModel: input.chatModel ? JSON.stringify(input.chatModel) : null,
     memoryModel: input.memoryModel ? JSON.stringify(input.memoryModel) : null,

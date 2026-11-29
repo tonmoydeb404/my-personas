@@ -6,6 +6,7 @@ import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ImageUpIcon,
+  PlusIcon,
   Trash2Icon,
 } from 'lucide-react'
 import {
@@ -33,13 +34,15 @@ import {
 import {
   DEFAULT_PERSONA_PROMPT,
   PERSONA_LIMITS,
+  VOICE_SAMPLE_CHARS,
+  VOICE_SAMPLE_LIMIT,
   useConnections,
   useCreatePersona,
   useProfile,
   useRememberModel,
   useUpdatePersona,
 } from '#/data'
-import type { Persona } from '#/data'
+import type { Persona, VoiceSample } from '#/data'
 import {
   deleteAvatarImage,
   uploadAvatarImage,
@@ -86,6 +89,9 @@ export function PersonaFields({
   const [tagline, setTagline] = useState(persona?.tagline ?? '')
   const [systemPrompt, setSystemPrompt] = useState(
     persona?.systemPrompt ?? DEFAULT_PERSONA_PROMPT,
+  )
+  const [samples, setSamples] = useState<Array<VoiceSample>>(
+    persona?.voiceSamples ?? [],
   )
   const { data: connections = [] } = useConnections()
   const [connectionId, setConnectionId] = useState(
@@ -180,18 +186,37 @@ export function PersonaFields({
   const fieldsTouched =
     name.trim() !== '' ||
     tagline.trim() !== '' ||
+    samples.length > 0 ||
     systemPrompt !== DEFAULT_PERSONA_PROMPT
   // The fields as a draft for the generator (spec 25): the saved persona on the edit page,
   // whatever is typed or previously drafted on create. `null` while only the default
   // template is there — boilerplate is not a draft and would anchor the model on filler.
   const currentDraft: PersonaDraft | null = fieldsTouched
-    ? { name: name.trim(), tagline: tagline.trim(), systemPrompt }
+    ? { name: name.trim(), tagline: tagline.trim(), systemPrompt, samples }
     : null
   const applyDraft = (draft: PersonaDraft) => {
     setName(draft.name)
     setTagline(draft.tagline)
     setSystemPrompt(draft.systemPrompt)
+    setSamples(draft.samples)
   }
+
+  // Voice-samples editor (spec 32). Rows may hold an empty side while typing; incomplete
+  // rows are dropped on save, so the stored JSON stays valid.
+  const addSample = () =>
+    setSamples((current) =>
+      current.length >= VOICE_SAMPLE_LIMIT
+        ? current
+        : [...current, { user: '', reply: '' }],
+    )
+  const updateSample = (index: number, patch: Partial<VoiceSample>) =>
+    setSamples((current) =>
+      current.map((sample, i) =>
+        i === index ? { ...sample, ...patch } : sample,
+      ),
+    )
+  const removeSample = (index: number) =>
+    setSamples((current) => current.filter((_, i) => i !== index))
 
   const pickAvatar = (file: File | undefined) => {
     setAvatarError(null)
@@ -242,6 +267,9 @@ export function PersonaFields({
       name: name.trim(),
       tagline: tagline.trim(),
       systemPrompt: systemPrompt.trim(),
+      voiceSamples: samples.filter(
+        (sample) => sample.user.trim() && sample.reply.trim(),
+      ),
       avatarId,
       chatModel:
         activeConnection && modelId.trim()
@@ -428,6 +456,65 @@ export function PersonaFields({
                     message.
                   </FieldDescription>
                 </Field>
+                <FieldSet className="gap-3">
+                  <FieldLegend variant="label">Voice samples</FieldLegend>
+                  <div className="flex flex-col gap-2.5">
+                    {samples.map((sample, index) => (
+                      <div
+                        key={index}
+                        className="flex flex-col gap-2 @xl/field-group:flex-row @xl/field-group:items-start"
+                      >
+                        <Input
+                          value={sample.user}
+                          onChange={(e) =>
+                            updateSample(index, { user: e.target.value })
+                          }
+                          maxLength={VOICE_SAMPLE_CHARS}
+                          autoComplete="off"
+                          placeholder="They say…"
+                          aria-label={`Example ${index + 1}: what the user texts`}
+                        />
+                        <Input
+                          value={sample.reply}
+                          onChange={(e) =>
+                            updateSample(index, { reply: e.target.value })
+                          }
+                          maxLength={VOICE_SAMPLE_CHARS}
+                          autoComplete="off"
+                          placeholder="They reply…"
+                          aria-label={`Example ${index + 1}: how the persona answers`}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Remove example ${index + 1}`}
+                          onClick={() => removeSample(index)}
+                        >
+                          <Trash2Icon />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={samples.length >= VOICE_SAMPLE_LIMIT}
+                      onClick={addSample}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      Add example
+                    </Button>
+                  </div>
+                  <FieldDescription>
+                    3 to 5 short exchanges that show how they talk — sent with
+                    every message as examples to match, better than any
+                    description.
+                    {samples.length > 0 ? ` ${samples.length} of ${VOICE_SAMPLE_LIMIT} added.` : ''}
+                  </FieldDescription>
+                </FieldSet>
               </CardContent>
             </Card>
 

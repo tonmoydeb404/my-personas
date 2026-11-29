@@ -31,6 +31,12 @@ export type Persona = {
   tagline: string
   /** The persona card: who they are and how they talk. Sent as the system prompt. */
   systemPrompt: string
+  /**
+   * Example exchanges that anchor the voice (architecture section 10: samples beat
+   * adjectives). Sent as a stable system-prompt layer (spec 32). Empty when the persona
+   * has none.
+   */
+  voiceSamples: Array<VoiceSample>
   /** A file id in the `avatars` bucket, or `null` when the persona has no image (spec 22). */
   avatarId: string | null
   /** The model that answers for this persona, or `null` until the user picks one. */
@@ -52,6 +58,7 @@ export type PersonaInput = {
   name: string
   tagline: string
   systemPrompt: string
+  voiceSamples: Array<VoiceSample>
   avatarId: string | null
   chatModel: ModelRef | null
   memoryModel: ModelRef | null
@@ -60,6 +67,40 @@ export type PersonaInput = {
 }
 
 export const PERSONA_LIMITS = { name: 128, tagline: 256 } as const
+
+/** One example exchange: what the user texted and how the persona replied (spec 32). */
+export type VoiceSample = { user: string; reply: string }
+
+/** How many samples a persona carries at most (architecture section 9: 3 to 5). */
+export const VOICE_SAMPLE_LIMIT = 5
+
+/** How long either side of a sample may be; texting samples are one-liners. */
+export const VOICE_SAMPLE_CHARS = 240
+
+/**
+ * Reads stored `voiceSamples` JSON defensively, in the style of `parseModelRef`: anything
+ * malformed is dropped, texts are trimmed and clamped, and at most `VOICE_SAMPLE_LIMIT`
+ * survive. Hand-written or model-drafted, stored JSON is never trusted.
+ */
+export function parseVoiceSamples(raw: string | null | undefined): Array<VoiceSample> {
+  if (!raw) return []
+  try {
+    const value: unknown = JSON.parse(raw)
+    if (!Array.isArray(value)) return []
+    const samples: Array<VoiceSample> = []
+    for (const entry of value) {
+      if (typeof entry !== 'object' || entry === null) continue
+      const record = entry as Record<string, unknown>
+      const user = typeof record.user === 'string' ? record.user.trim().slice(0, VOICE_SAMPLE_CHARS) : ''
+      const reply = typeof record.reply === 'string' ? record.reply.trim().slice(0, VOICE_SAMPLE_CHARS) : ''
+      if (user && reply) samples.push({ user, reply })
+      if (samples.length === VOICE_SAMPLE_LIMIT) break
+    }
+    return samples
+  } catch {
+    return []
+  }
+}
 
 /**
  * Starting point for the persona card of a new persona.

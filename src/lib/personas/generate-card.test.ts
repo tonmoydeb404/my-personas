@@ -6,6 +6,7 @@ const DRAFT = {
   tagline: 'A gruff personal trainer',
   systemPrompt:
     'You are Coach Kai. You text like a drill sergeant with a soft side.',
+  samples: [] as Array<{ user: string; reply: string }>,
 }
 
 describe('buildDraftPrompt', () => {
@@ -36,6 +37,17 @@ describe('buildDraftPrompt', () => {
     const on = buildDraftPrompt({ idea: 'x', current: DRAFT, webSearch: true })
     expect(off.system).not.toContain('Web results')
     expect(on.system).toContain('Web results')
+  })
+
+  it('asks for exactly 3 voice samples in the draft shape (spec 32)', () => {
+    const { system } = buildDraftPrompt({ idea: 'x', current: null, webSearch: false })
+    expect(system).toContain('"samples": [{"user": "...", "reply": "..."}]')
+    expect(system).toContain('exactly 3 example exchanges')
+  })
+
+  it('keeps samples unchanged on revision, like the rest of the draft (spec 32)', () => {
+    const { system } = buildDraftPrompt({ idea: 'make him older', current: DRAFT, webSearch: false })
+    expect(system).toContain('samples — unchanged')
   })
 })
 
@@ -68,7 +80,37 @@ describe('parsePersonaDraft', () => {
       name: 'Kai',
       tagline: '',
       systemPrompt: 'You are Kai.',
+      samples: [],
     })
+  })
+
+  it('reads samples, clamps to the limit and drops malformed rows (spec 32)', () => {
+    const samples = [
+      { user: '  hey ', reply: ' hi there ' },
+      { user: '', reply: 'orphan' },
+      { user: 'only one side' },
+      'not an object',
+      { user: 'second', reply: 'row' },
+    ]
+    const parsed = parsePersonaDraft(
+      JSON.stringify({ ...DRAFT, samples }),
+    )?.samples
+    expect(parsed).toEqual([
+      { user: 'hey', reply: 'hi there' },
+      { user: 'second', reply: 'row' },
+    ])
+
+    const many = Array.from({ length: 8 }, (_, i) => ({ user: `u${i}`, reply: `r${i}` }))
+    expect(
+      parsePersonaDraft(JSON.stringify({ ...DRAFT, samples: many }))?.samples,
+    ).toHaveLength(5)
+  })
+
+  it('degrades a non-array samples field to an empty list', () => {
+    const parsed = parsePersonaDraft(
+      JSON.stringify({ ...DRAFT, samples: 'not an array' }),
+    )
+    expect(parsed?.samples).toEqual([])
   })
 
   it('returns null when name or card are missing', () => {

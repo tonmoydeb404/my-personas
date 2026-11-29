@@ -44,5 +44,6 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [29](29-vault-gate-and-mobile-polish.md)    | Vault-gated loading, pull-to-refresh, mobile persona-list polish | done (browser check pending) |
 | [30](30-chat-scroll-and-input-zoom.md)      | Chat stick-to-bottom and mobile input zoom                 | done (phone check pending) |
 | [31](31-no-recap-prompting.md)              | No-recap prompting (replies stop describing the situation) | done                               |
+| [32](32-voice-samples.md)                    | Voice samples (3–5 example exchanges anchor the voice)    | done (browser check pending)       |
 
 Statuses: `planned` -> `in-progress` -> `done`.

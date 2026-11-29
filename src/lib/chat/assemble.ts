@@ -26,15 +26,18 @@ export type AssembledContext = {
 
 /**
  * Builds one request's context (architecture section 9, spec 11). Layers go stable first so
- * provider prompt caching can reuse the prefix: persona card, texting rules, the context-framing
- * note (spec 31, only when remembered context follows), retrieved memories (user tier first,
- * then persona, then chat; spec 14), the rolling summary, and the clock last.
- * Recent turns fill what is left of the budget, oldest dropped first; the persona card, rules,
- * memories, summary are never dropped. Callers pass memory lines pre-ranked and capped, and
+ * provider prompt caching can reuse the prefix: persona card, voice samples (spec 32), texting
+ * rules, the context-framing note (spec 31, only when remembered context follows), retrieved
+ * memories (user tier first, then persona, then chat; spec 14), the rolling summary, and the
+ * clock last.
+ * Recent turns fill what is left of the budget, oldest dropped first; the persona card, samples,
+ * rules, memories, summary are never dropped. Callers pass memory lines pre-ranked and capped, and
  * pass nothing for the user tier when the persona `isolated`.
  */
 export function assembleContext(params: {
   personaCard: string
+  /** Example exchanges anchoring the voice (spec 32); structurally `data`'s `VoiceSample`. */
+  voiceSamples?: ReadonlyArray<{ user: string; reply: string }>
   history: ReadonlyArray<HistoryMessage>
   /** Ranked memory lines about the user in general (spec 14). */
   userMemories?: ReadonlyArray<string>
@@ -55,6 +58,15 @@ export function assembleContext(params: {
   const summary = params.summary?.trim()
   const memoryBlock = (title: string, lines: ReadonlyArray<string> | undefined) =>
     lines && lines.length > 0 ? `${title}:\n${lines.join('\n')}` : ''
+  // Voice samples render as few-shot lines (spec 32): the only layer that shows the voice
+  // instead of describing it. They ride right after the card (architecture section 9, layer 2),
+  // never dropped, and counted against the budget like the rest of the system prompt.
+  const samplesBlock = (() => {
+    const samples = (params.voiceSamples ?? []).filter((s) => s.user.trim() && s.reply.trim())
+    if (samples.length === 0) return ''
+    const lines = samples.map((s) => `User: ${s.user.trim()}\nYou: ${s.reply.trim()}`)
+    return `Examples of how you text (match this voice, do not copy them literally):\n${lines.join('\n')}`
+  })()
   // The framing rides only when there is something to frame; when present it always occupies
   // the same slot (after the rules, before the memories), so provider prompt caching is unaffected.
   const hasFramedContext =
@@ -64,6 +76,7 @@ export function assembleContext(params: {
     Boolean(summary)
   const system = [
     params.personaCard.trim(),
+    samplesBlock,
     TEXTING_RULES,
     hasFramedContext ? CONTEXT_RULES : '',
     memoryBlock('What you remember about the user', params.userMemories),
