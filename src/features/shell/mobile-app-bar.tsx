@@ -59,7 +59,7 @@ export function MobileAppBar() {
             aria-current={current ? 'page' : undefined}
             className={cn(
               'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
-              current ? 'text-brand-ink' : 'text-muted-foreground active:text-foreground',
+              current ? 'text-brand-ink' : 'text-muted-foreground hover:text-foreground active:text-foreground',
             )}
           >
             <span className="relative">

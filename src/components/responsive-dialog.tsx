@@ -57,7 +57,7 @@ export function ResponsiveDialog({
             <DrawerTitle>{title}</DrawerTitle>
             {description && <DrawerDescription>{description}</DrawerDescription>}
           </DrawerHeader>
-          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-[max(2rem,env(safe-area-inset-bottom))]">{children}</div>
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pb-[max(2rem,env(safe-area-inset-bottom))]">{children}</div>
         </DrawerContent>
       </Drawer>
     )
@@ -71,7 +71,7 @@ export function ResponsiveDialog({
         onPointerDownOutside={block}
         onInteractOutside={block}
         aria-describedby={description ? undefined : undefined}
-        className="max-h-[88dvh] overflow-y-auto sm:max-w-md"
+        className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-md"
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

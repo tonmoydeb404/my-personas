@@ -15,9 +15,10 @@ The phone layout (personas -> chats -> thread) existed but was built desktop-fir
 | Safe-area padding on the app frame, not on every header | Headers are fixed-height rows; one wrapper covers all screens, incl. landscape left/right | Per-header `pt-[env()]` |
 | `interactive-widget=resizes-content` in the viewport meta | The keyboard shrinks the layout viewport so the composer stays visible (Chrome/Android; iOS already scrolls the focused field) | JS visualViewport tracking |
 | Touch targets use Tailwind's `pointer-coarse:` variant in the button sizes | Desktop keeps the compact Cirrune sizes; only touch screens grow to 44px. Also recorded in the restyle script | Growing buttons everywhere |
+| Composer Enter is IME-safe: `isComposing` or `keyCode === 229` never sends (modern-web-guidance `ime-safe-enter-submit`) | Safari reports the confirming Enter after `isComposing` resets | `isComposing` alone |
 | Composer is a growing textarea. Enter sends with a fine pointer; on touch Enter adds a newline and the send button sends | Matches each platform's habit; long messages stay readable | Single-line input |
 | Emoji/attach buttons hidden below `sm` | They do nothing yet and cost scarce width | Leaving dead controls |
-| `overscroll-behavior: none` on `html` | Stops pull-to-refresh and rubber-banding from fighting the app shell | None |
+| `overscroll-behavior: none` on `html` only under `@media (pointer: fine)`; `overscroll-contain` on drawers and panels | web-design-guidelines: keep coarse-pointer defaults for pull-to-refresh and swipe-back; contain scrolling inside overlays | Global `none` (first attempt, reverted) |
 | Manifest + SVG icon, no service worker yet | Installable look (standalone, theme colors) at low cost; offline is its own feature | Full PWA plugin now |
 
 ## How it was built

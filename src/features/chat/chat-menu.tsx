@@ -26,6 +26,7 @@ import {
   ResponsiveDialog,
   Spinner,
 } from '#/components'
+import { useIsMobile } from '#/hooks'
 import { useEditPersona } from '#/features/personas'
 import { usePwaInstall } from '#/features/pwa'
 import { ThemeMenuItems } from '#/features/theme'
@@ -34,6 +35,7 @@ import type { Chat, Persona } from '#/data'
 
 function RenameDialog({ chat, onClose }: { chat: Chat; onClose: () => void }) {
   const id = useId()
+  const isMobile = useIsMobile()
   const rename = useRenameChat()
   const [title, setTitle] = useState(chat.title)
   const [error, setError] = useState<string | null>(null)
@@ -61,9 +63,11 @@ function RenameDialog({ chat, onClose }: { chat: Chat; onClose: () => void }) {
               id={id}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              name="title"
               maxLength={CHAT_TITLE_MAX}
               autoComplete="off"
-              autoFocus
+              // Skipped on phones: it would raise the keyboard over the dialog before anyone asked for it.
+              autoFocus={!isMobile}
               onFocus={(e) => e.currentTarget.select()}
             />
           </Field>

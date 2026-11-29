@@ -568,9 +568,12 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                 onKeyDown={(e) => {
                   // A hardware keyboard sends on Enter (Shift+Enter adds a line). On a touch screen Enter is
                   // a newline and the send button sends, as in other chat apps (spec 16).
-                  if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+                  if (e.key !== 'Enter' || e.shiftKey) return
                   if (window.matchMedia('(pointer: coarse)').matches) return
                   e.preventDefault()
+                  // IME-safe (modern-web-guidance `ime-safe-enter-submit`): the Enter that confirms a composition
+                  // must not send. Safari reports it after `isComposing` has reset, but with keyCode 229.
+                  if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
                   void send()
                 }}
                 placeholder={canReply || connectionsPending ? 'Write a message…' : 'Set up a model to start chatting…'}

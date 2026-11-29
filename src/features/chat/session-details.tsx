@@ -79,7 +79,7 @@ export function SessionDetails({
         </Button>
       </header>
 
-      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-5 py-6">
+      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6">
         <div className="flex flex-col items-center gap-2 text-center">
           <PersonaAvatar name={persona.name} seed={persona.id} size={84} />
           <h3 className="m-0 text-xl font-medium">{persona.name}</h3>
