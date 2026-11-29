@@ -1,6 +1,6 @@
 # 00 · Architecture
 
-> Status: **accepted** · Owner: whole app · Last updated: 2026-11-28
+> Status: **accepted** · Owner: whole app · Last updated: 2026-11-29
 
 A bring-your-own-key chat app where users create AI personas (a coach, an editor, a friend) and message them in a WhatsApp-style interface across many chat sessions. The AI should feel like a person texting, remember the user, and adapt to them.
 
@@ -143,6 +143,8 @@ One per (user, persona): the measured and inferred communication profile (sectio
 | Provider-side logging | Out of our control; stated in the privacy policy |
 
 Chat content and memories are stored as plaintext in Appwrite so they can sync and be searched. The privacy policy must say so. An optional "private mode" could encrypt them with the same vault key later.
+
+**Data loads only after the vault is verified** (spec 29): until the vault is unlocked (or created), the app mounts no data screens — only the profile and vault lookups the onboarding dialog needs run, and no persona, chat, message, memory or connection query fires.
 
 ## 7. Providers, connections and models
 

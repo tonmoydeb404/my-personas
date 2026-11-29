@@ -40,5 +40,7 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [23](23-launch-readiness.md)                | Launch readiness (branding, SEO, icons, README)           | done (live checks pending)         |
 | [24](24-model-selector.md)                  | Model selector (searchable, drawer on phones)             | done (browser check pending)       |
 | [26](26-draft-revisions-and-model-memory.md) | Draft revisions (reference existing draft) + remembered models | done (browser check pending)  |
+| [28](28-persona-archive-delete.md)          | Persona archive and delete                                | in-progress                        |
+| [29](29-vault-gate-and-mobile-polish.md)    | Vault-gated loading, pull-to-refresh, mobile persona-list polish | done (browser check pending) |
 
 Statuses: `planned` -> `in-progress` -> `done`.

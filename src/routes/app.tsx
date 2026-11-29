@@ -1,10 +1,11 @@
 import { cn } from 'cn'
+import { useQueryClient } from '@tanstack/react-query'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { TooltipProvider } from '#/components'
 import { OnboardingDialog } from '#/features/onboarding'
 import { PersonaSidebar } from '#/features/personas'
-import { MobileAppBar, useShowMobileAppBar } from '#/features/shell'
-import { CurrentUserProvider, useProfile, useRealtimeSync, VaultProvider } from '#/data'
+import { MobileAppBar, PullToRefresh, VaultGate, useShowMobileAppBar } from '#/features/shell'
+import { CurrentUserProvider, useProfile, useRealtimeSync, VaultProvider, useVault } from '#/data'
 import { getCurrentUser } from '#/lib/appwrite'
 import { APP_NAME } from '#/lib'
 
@@ -31,26 +32,44 @@ function AppShell() {
   )
 }
 
-/** The signed-in layout. Lives inside the providers so it can read the profile and vault. */
+/**
+ * The signed-in layout. Lives inside the providers so it can read the profile and vault.
+ *
+ * Spec 29: until the vault is unlocked (or created), the data screens are not mounted
+ * at all — a `VaultGate` splash replaces the sidebar, outlet and app bar, so no
+ * persona, chat, message or memory query runs. Only the profile and vault lookups
+ * the onboarding dialog needs are live; realtime stays connected because invalidating
+ * inactive queries never fetches.
+ */
 function AppFrame() {
   const { user } = Route.useRouteContext()
   const { data: profile } = useProfile()
+  const vault = useVault()
+  const queryClient = useQueryClient()
   useRealtimeSync()
   // With the phone app bar showing, it carries the home-indicator padding itself (spec 18).
   const appBar = useShowMobileAppBar()
+  const unlocked = vault.status === 'unlocked'
+  const showAppBar = unlocked && appBar
   return (
     <TooltipProvider>
       <div
         className={cn(
           'flex h-dvh flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
-          appBar ? 'pb-0 md:pb-[env(safe-area-inset-bottom)]' : 'pb-[env(safe-area-inset-bottom)]',
+          showAppBar ? 'pb-0 md:pb-[env(safe-area-inset-bottom)]' : 'pb-[env(safe-area-inset-bottom)]',
         )}
       >
-        <div className="flex min-h-0 flex-1">
-          <PersonaSidebar userName={profile?.displayName || user.name} />
-          <Outlet />
-        </div>
-        {appBar && <MobileAppBar />}
+        {unlocked ? (
+          <PullToRefresh refresh={() => queryClient.invalidateQueries()}>
+            <div className="flex min-h-0 flex-1">
+              <PersonaSidebar userName={profile?.displayName || user.name} />
+              <Outlet />
+            </div>
+          </PullToRefresh>
+        ) : (
+          <VaultGate />
+        )}
+        {showAppBar && <MobileAppBar />}
         <OnboardingDialog />
       </div>
     </TooltipProvider>
