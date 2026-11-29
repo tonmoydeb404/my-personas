@@ -81,7 +81,8 @@ and the drafting model chosen inside the card.
 ### UI (`src/features/personas/`)
 
 - `persona-generator.tsx` — the "Draft with AI" hero `Card` (`border-brand/30 bg-brand-soft/50`,
-  sparkle in the title): idea textarea (≤ 2000 chars); a two-column row on wide cards with the
+  sparkle in the title): idea textarea (≤ 8000 chars; raised from 2000 on owner request,
+  2026-11-29, so full descriptions can be pasted); a two-column row on wide cards with the
   web-search checkbox and a `ModelPicker` for the drafting model; a primary "Draft persona" button
   with blocked-state hints (no connection / no model / locked vault). Errors go through
   `describeChatError`; applying a draft clamps to `PERSONA_LIMITS` and, if any field differs from

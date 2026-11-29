@@ -38,8 +38,12 @@ import type { PersonaDraft } from '#/lib/personas'
 import { createChatModel, PROVIDERS } from '#/lib/providers'
 import { ModelPicker } from './model-picker'
 
-/** The idea box never needs more than this; the draft only needs a sentence or two. */
-const IDEA_LIMIT = 2000
+/**
+ * Cap on the idea box (raised from 2000 on owner request, 2026-11-29): generous enough to
+ * paste a full character description or an existing card to revise, while still bounding
+ * the request — the draft only needs the idea, not an essay.
+ */
+const IDEA_LIMIT = 8000
 
 /**
  * The "Draft with AI" card on the new-persona and edit-persona pages (spec 20, revised by
@@ -198,7 +202,7 @@ export function PersonaGenerator(props: {
             id={`${id}-idea`}
             value={idea}
             onChange={(e) => setIdea(e.target.value)}
-            rows={2}
+            rows={3}
             className="resize-y bg-background leading-relaxed"
             maxLength={IDEA_LIMIT}
             placeholder={
