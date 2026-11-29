@@ -1,6 +1,6 @@
 # 15 · Adaptation
 
-> Status: in-progress · Depends on: 00 (section 12), 11, 14 · Last updated: 2026-11-29
+> Status: done · Depends on: 00 (section 12), 11, 14 · Last updated: 2026-11-29
 
 ## Goal
 The persona should mirror how the user actually writes — length, casing, emoji, punctuation, hours — and let the relationship's age shift its tone over weeks, so week one and month three don't sound the same.
@@ -35,12 +35,21 @@ The persona should mirror how the user actually writes — length, casing, emoji
 - **Session details**: "Adapts to you" row with the measured line, the relationship phrase, and an On/Off switch backed by `useSetAdaptationOff`.
 
 ## How it was built
-To be filled when done.
+- **`src/lib/memory/style.ts`** (pure, architecture section 3's `memory/style.ts`): `measureStyle` (avg length, emoji rate via a Unicode emoji regex, lowercase share, exclamation/question rates, top local hour), `renderStyleLine` (bucketed wording, one line), `relationshipState` (volume + span thresholds), `renderRelationshipLine`.
+- **`src/data/style-cards/`**: `StyleCard` type; repository with defensive `data` JSON parsing and the `relationship` enum mapping (`just_met` in the column, `just met` in the app); `getStyleCardRow` filters by **both** userId and personaId (the composite index `uniq_user_persona` — a persona-only filter finds no index and 400s); `refreshStyleCard` fetches the corpus via `listUserMessagesByPersona` (chats by `by_persona`, latest 5, then messages by `by_chat` — a persona+role message filter has no index and 400s), measures, derives the relationship, and saves only when the rendered line or state changed; `useStyleCard` / `useRefreshStyleCard` queries.
+- **`profiles.settings.adaptationOff`** (array of persona ids): typed on `Profile`, toggled by `useSetAdaptationOff` (merges with existing settings keys).
+- **`assembleContext`** gained `styleLine` / `relationshipLine`, layered after memories and before the summary.
+- **`conversation.tsx`**: refreshes the card once per open (mutation hook, cache invalidated); injects both lines unless `profile.adaptationOff` contains the persona. Realtime sync watches `style_cards`.
+- **Session details** gained the "Adapts to you" row: measured line, relationship phrase, On/Off button.
+- Tests: 10 new (measurement buckets, line wording, relationship thresholds, assemble layer order); 78 total.
 
 ## Acceptance
-- Unit tests: `measureStyle` buckets and edge cases, `renderStyleLine` wording, `relationshipState` thresholds, `assembleContext` layer order.
-- Live check: with a chat history of short lowercase evening messages, Kaisen's request carries the style line; the toggle turns it off on the next message; the style row shows in session details.
-- `npx tsc --noEmit`, `pnpm lint`, `pnpm test`, `npx vite build` pass.
+Verified 2026-11-29 (live, owner's Chrome, real Groq):
+- **Unit tests (78 total, 10 new)**; `npx tsc --noEmit`, `pnpm lint`, `pnpm test`, `npx vite build` pass.
+- **Measurement**: the card measured the real history as "writes short messages, rarely emoji, asks a lot of questions, usually texts late nights" — accurate on every bucket; the "Adapts to you" row renders it with the relationship phrase ("just met" — 2-day-old chat).
+- **Injection**: the captured request's system prompt carried the style line and the reserve hint, in order, after memories (including the user-edited Berlin line from spec 14).
+- **Toggle**: "Turn off" removed both lines from the very next request while memories stayed; "Turn on" restored the row.
+- Three live schema/index mismatches were found and fixed while verifying: persona-only card query (composite index), persona+role message filter (no index → routed via chats), and the snake_case `relationship` enum.
 
 ## Open questions / follow-ups
 - Formality and language-mix markers (architecture section 12) once real multilingual usage exists.

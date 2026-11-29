@@ -27,7 +27,7 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [12](12-groq-provider.md) | Groq provider (official `@ai-sdk/groq`) | done |
 | [13](13-chat-thread-actions-and-theming.md) | Chat thread actions and dark theme | done |
 | [14](14-memory.md) | Memory (extraction, tiers, what-I-remember) | done |
-| [15](15-adaptation.md) | Adaptation (style card, relationship, toggle) | in-progress |
+| [15](15-adaptation.md) | Adaptation (style card, relationship, toggle) | done |
 | [16](16-mobile-polish.md) | Mobile polish (safe areas, touch, composer, PWA manifest) | done |
 | [17](17-pwa-install.md) | PWA service worker and install prompt | done |
 
