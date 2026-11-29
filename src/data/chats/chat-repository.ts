@@ -1,5 +1,6 @@
 import { ID, Query } from 'appwrite'
 import type { Models } from 'appwrite'
+import { clearChatDraft } from '#/lib/chat'
 import { appwriteConfig, ownerPermissions, TABLES, tablesDB } from '#/lib/appwrite'
 import { DEFAULT_CHAT_TITLE } from './chat'
 import type { Chat } from './chat'
@@ -138,4 +139,5 @@ export async function deleteChat(id: string): Promise<void> {
   await deleteChatRows(TABLES.summaries, id)
   await deleteChatScopeMemories(id)
   await tablesDB.deleteRow({ databaseId, tableId: TABLES.chats, rowId: id })
+  clearChatDraft(id)
 }

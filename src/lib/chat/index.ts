@@ -6,6 +6,7 @@
 export * from './assemble'
 export * from './bubbles'
 export * from './context'
+export * from './drafts'
 export * from './errors'
 export * from './stream-reply'
 export * from './summarize'
