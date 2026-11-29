@@ -49,19 +49,34 @@ export async function listMessages(chatId: string): Promise<Array<Message>> {
 }
 
 /**
- * The user's latest messages in one persona's chats, oldest not guaranteed — newest first,
- * for style measurement (spec 15). Row security keeps them to the caller's own rows.
+ * The user's latest messages across a persona's chats, for style measurement (spec 15).
+ * Goes through the indexed `chats.by_persona` and `messages.by_chat` indexes: persona-scoped
+ * message filters have no index (Appwrite answers 400). Newest first, capped.
  */
 export async function listUserMessagesByPersona(
   personaId: string,
   limit = 300,
 ): Promise<Array<{ id: string; text: string; createdAt: string }>> {
-  const result = await tablesDB.listRows<MessageRow>({
+  const chats = await tablesDB.listRows({
     databaseId,
-    tableId: TABLES.messages,
-    queries: [Query.equal('personaId', personaId), Query.equal('role', 'user'), Query.orderDesc('$createdAt'), Query.limit(limit)],
+    tableId: TABLES.chats,
+    queries: [Query.equal('personaId', personaId), Query.orderDesc('lastMessageAt'), Query.limit(5)],
   })
-  return result.rows.map((row) => ({ id: row.$id, text: decodeParts(row.parts), createdAt: row.$createdAt }))
+  const pages = await Promise.all(
+    chats.rows.map((chat) =>
+      tablesDB.listRows<MessageRow>({
+        databaseId,
+        tableId: TABLES.messages,
+        queries: [Query.equal('chatId', chat.$id), Query.orderDesc('$createdAt'), Query.limit(100)],
+      }),
+    ),
+  )
+  return pages
+    .flatMap((page) => page.rows)
+    .filter((row) => row.role === 'user')
+    .map((row) => ({ id: row.$id, text: decodeParts(row.parts), createdAt: row.$createdAt }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit)
 }
 
 /**

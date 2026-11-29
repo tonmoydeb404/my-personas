@@ -20,7 +20,7 @@ The persona should mirror how the user actually writes — length, casing, emoji
 ## Decisions
 | Decision | Why | Rejected alternatives |
 |---|---|---|
-| Measured corpus = the user's latest ≤ 300 messages **across all chats with that persona** (one Appwrite query; row security scopes to the owner) | Cross-chat sampling is what "adapts to you" means; still one request | Current-chat-only corpus; scanning every chat's messages |
+| Measured corpus = the user's latest ≤ 300 messages across the persona's **latest 5 chats**, fetched through the indexed `chats.by_persona` → `messages.by_chat` path | Appwrite requires every filter to sit on an index; a persona+role message filter has none (live 400). Five chats is plenty for a style sample | Persona+role message query (no index, 400s); single-chat corpus |
 | Recompute only when a chat opens, saved only when the card actually changed | Style shifts slowly; one query per open is free enough (principle 5) | Recomputing per reply; timers |
 | Inferred profile is **not** stored in `style_cards` — it is the `style`/`preference` memories from spec 14, rendered at retrieval | Single source of truth; the safeguard ("everything inferred is shown") is already the What-I-remember screen; no second write path to keep in sync | Duplicating inferred lines into the card row |
 | Relationship = pure function of user-message count and span: `just met` (< 20 or < 3 days), `close` (≥ 100 **and** ≥ 21 days), else `comfortable`; monotonic in practice | Section 12: driven by volume and span, shifts over weeks. Count approximates above 300 (the sample cap) — close needs the cap anyway | Model-judged closeness (expensive, unstable); per-chat relationship (it's per user–persona pair) |
