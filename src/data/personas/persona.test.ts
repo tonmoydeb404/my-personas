@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseVoiceSamples, VOICE_SAMPLE_CHARS, VOICE_SAMPLE_LIMIT } from './persona'
+import { parseTemperature, parseVoiceSamples, VOICE_SAMPLE_CHARS, VOICE_SAMPLE_LIMIT } from './persona'
 
 /**
  * The stored `personas.voiceSamples` column is hand-edited JSON or model output (spec 32),
@@ -38,5 +38,21 @@ describe('parseVoiceSamples', () => {
     const parsed = parseVoiceSamples(JSON.stringify(many))
     expect(parsed).toHaveLength(VOICE_SAMPLE_LIMIT)
     expect(parsed[0].reply).toHaveLength(VOICE_SAMPLE_CHARS)
+  })
+})
+
+describe('parseTemperature (spec 34)', () => {
+  it('passes finite numbers through and clamps to the column range', () => {
+    expect(parseTemperature(0.7)).toBe(0.7)
+    expect(parseTemperature(0)).toBe(0)
+    expect(parseTemperature(5)).toBe(2)
+    expect(parseTemperature(-1)).toBe(0)
+  })
+
+  it('treats anything that is not a finite number as the provider default', () => {
+    expect(parseTemperature(null)).toBeNull()
+    expect(parseTemperature(undefined)).toBeNull()
+    expect(parseTemperature('0.7')).toBeNull()
+    expect(parseTemperature(Number.NaN)).toBeNull()
   })
 })

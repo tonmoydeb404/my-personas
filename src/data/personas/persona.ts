@@ -47,6 +47,8 @@ export type Persona = {
   embeddingModel: ModelRef | null
   /** True when the persona must never read the user's global memories (spec 14). */
   isolated: boolean
+  /** Sampling temperature for chat replies, 0–2; `null` = the provider's default (spec 34). */
+  temperature: number | null
   pinned: boolean
   /** True when the persona is archived: out of the main lists, still reachable (spec 28). */
   archived: boolean
@@ -64,6 +66,21 @@ export type PersonaInput = {
   memoryModel: ModelRef | null
   embeddingModel: ModelRef | null
   isolated: boolean
+  temperature: number | null
+}
+
+/** Named temperature presets for the editor (spec 34): the user picks a feel, not a decimal. */
+export const TEMPERATURE_PRESETS: ReadonlyArray<{ value: number; label: string; hint: string }> = [
+  { value: 0.4, label: 'Steady', hint: 'Literal and consistent; least surprising.' },
+  { value: 0.7, label: 'Natural', hint: 'Everyday variety, still on point.' },
+  { value: 1.0, label: 'Lively', hint: 'Looser phrasing, more spontaneous.' },
+  { value: 1.3, label: 'Wild', hint: 'Unpredictable; can ramble on small models.' },
+]
+
+/** Reads the stored `temperature` column: a finite number clamped to 0–2, anything else `null`. */
+export function parseTemperature(raw: unknown): number | null {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return null
+  return Math.min(2, Math.max(0, raw))
 }
 
 export const PERSONA_LIMITS = { name: 128, tagline: 256 } as const

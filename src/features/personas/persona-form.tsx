@@ -28,12 +28,18 @@ import {
   FieldSet,
   Input,
   PersonaAvatar,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Spinner,
   Textarea,
 } from '#/components'
 import {
   DEFAULT_PERSONA_PROMPT,
   PERSONA_LIMITS,
+  TEMPERATURE_PRESETS,
   VOICE_SAMPLE_CHARS,
   VOICE_SAMPLE_LIMIT,
   useConnections,
@@ -111,6 +117,17 @@ export function PersonaFields({
     persona?.embeddingModel?.modelId ?? '',
   )
   const [isolated, setIsolated] = useState(persona?.isolated ?? false)
+  // Sampling temperature (spec 34); `null` keeps the provider default.
+  const [temperature, setTemperature] = useState<number | null>(
+    persona?.temperature ?? null,
+  )
+  // Select values are strings; 'default' stands for null. A stored value that matches no
+  // preset is offered as "Custom" so saving never silently rewrites it.
+  const temperatureValue = temperature === null ? 'default' : String(temperature)
+  const customTemperature =
+    temperature !== null && !TEMPERATURE_PRESETS.some((p) => p.value === temperature)
+      ? temperature
+      : null
   const [error, setError] = useState<string | null>(null)
   // Avatar (spec 22): a picked file is cropped in the browser (avatar-crop), previews locally
   // via an object URL, and uploads on save; removal only takes effect on save, so cancelling
@@ -292,6 +309,7 @@ export function PersonaFields({
             }
           : null,
       isolated,
+      temperature,
     }
 
     setError(null)
@@ -604,6 +622,36 @@ export function PersonaFields({
                             provider embedding model for better matching.
                           </FieldDescription>
                         </FieldSet>
+                        <Field>
+                          <FieldLabel htmlFor={`${id}-variety`}>Variety</FieldLabel>
+                          <Select
+                            value={temperatureValue}
+                            onValueChange={(value) =>
+                              setTemperature(value === 'default' ? null : Number(value))
+                            }
+                          >
+                            <SelectTrigger id={`${id}-variety`} className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="default">Provider default</SelectItem>
+                              {TEMPERATURE_PRESETS.map((preset) => (
+                                <SelectItem key={preset.value} value={String(preset.value)}>
+                                  {preset.label}
+                                </SelectItem>
+                              ))}
+                              {customTemperature !== null && (
+                                <SelectItem value={String(customTemperature)}>
+                                  Custom ({customTemperature.toFixed(1)})
+                                </SelectItem>
+                              )}
+                            </SelectContent>
+                          </Select>
+                          <FieldDescription>
+                            {TEMPERATURE_PRESETS.find((p) => p.value === temperature)?.hint ??
+                              'How much the wording varies from reply to reply. Steadier is safer on small models.'}
+                          </FieldDescription>
+                        </Field>
                       </FieldGroup>
                     </details>
                   </>

@@ -27,12 +27,15 @@ export async function* streamBubbles(params: {
   system: string
   messages: Array<ModelMessage>
   signal?: AbortSignal
+  /** The persona's sampling temperature (spec 34); omitted = provider default. */
+  temperature?: number
 }): AsyncGenerator<ReplyBubble> {
   let failure: unknown
   const result = streamText({
     model: params.model,
     system: params.system,
     messages: params.messages,
+    temperature: params.temperature,
     abortSignal: params.signal,
     maxRetries: 0,
     // Without this the SDK logs and swallows stream errors; we rethrow them below.

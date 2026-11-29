@@ -8,7 +8,7 @@ import {
   tablesDB,
 } from '#/lib/appwrite'
 import { deleteChat } from '../chats/chat-repository'
-import { parseModelRef, parseVoiceSamples } from './persona'
+import { parseModelRef, parseTemperature, parseVoiceSamples } from './persona'
 import type { Persona, PersonaInput } from './persona'
 
 type PersonaRow = Models.Row & {
@@ -25,6 +25,8 @@ type PersonaRow = Models.Row & {
   pinned?: boolean | null
   archived?: boolean | null
   isolated?: boolean | null
+  /** Sampling temperature for replies (spec 34); null = provider default. */
+  temperature?: number | null
 }
 
 const { databaseId } = appwriteConfig
@@ -41,6 +43,7 @@ function toPersona(row: PersonaRow): Persona {
     memoryModel: parseModelRef(row.memoryModel),
     embeddingModel: parseModelRef(row.embeddingModel),
     isolated: row.isolated ?? false,
+    temperature: parseTemperature(row.temperature),
     pinned: row.pinned ?? false,
     archived: row.archived ?? false,
     createdAt: row.$createdAt,
@@ -62,6 +65,7 @@ function toColumns(input: PersonaInput) {
       ? JSON.stringify(input.embeddingModel)
       : null,
     isolated: input.isolated,
+    temperature: input.temperature,
   }
 }
 

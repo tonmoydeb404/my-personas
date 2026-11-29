@@ -427,6 +427,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
         system: assembled.system,
         messages: assembled.messages,
         signal: controller.signal,
+        temperature: persona.temperature ?? undefined,
       })) {
         await wait(typingDelayMs(bubble.text), controller.signal)
         const stored = await append.mutateAsync({
