@@ -2,7 +2,7 @@
   "name": "my-personas",
   "version": "0.1.0",
   "description": "Chat with AI personas you describe. Bring your own API key; chats sync across devices.",
-  "homepage": "https://mypersonas.vercel.app",
+  "homepage": "https://my-personas.vercel.app",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tonmoydeb404/my-personas.git"

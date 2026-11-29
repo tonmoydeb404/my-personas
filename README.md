@@ -2,7 +2,7 @@
 
 Text anyone you can describe. Write a persona once, then message them like anyone in your phone. It is a bring-your-own-key (BYOK) chat app: you connect your own AI provider, and your personas, chats and memories sync across your devices.
 
-Live at **https://mypersonas.vercel.app**.
+Live at **https://my-personas.vercel.app**.
 
 ## What it does
 
@@ -45,7 +45,7 @@ appwrite push bucket --all   # the avatars storage bucket
 Then in the Appwrite console:
 
 1. **Auth → Google**: enable the Google OAuth2 provider with your client ID and secret.
-2. **Overview → Platforms**: add a **Web** platform for every hostname that serves the app (`localhost` for development, `mypersonas.vercel.app` for production). OAuth redirects are rejected on unregistered hostnames.
+2. **Overview → Platforms**: add a **Web** platform for every hostname that serves the app (`localhost` for development, `my-personas.vercel.app` for production). OAuth redirects are rejected on unregistered hostnames.
 
 ## Scripts
 
@@ -92,7 +92,7 @@ This project is spec-driven. Each feature has a spec in [`.agents/specs/`](.agen
 
 ## Privacy
 
-Your chats are sent to the AI provider you choose, under that provider's terms. See the in-app [Privacy Policy](https://mypersonas.vercel.app/privacy) and [Terms](https://mypersonas.vercel.app/terms).
+Your chats are sent to the AI provider you choose, under that provider's terms. See the in-app [Privacy Policy](https://my-personas.vercel.app/privacy) and [Terms](https://my-personas.vercel.app/terms).
 
 ## Contact
 
