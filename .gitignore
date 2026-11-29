@@ -11,3 +11,7 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
+
+# Editor and scaffold leftovers (spec 23)
+.vscode
+.cta.json
