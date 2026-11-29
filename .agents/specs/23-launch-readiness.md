@@ -1,6 +1,6 @@
 # 23 · Launch readiness (branding, SEO, icons, README)
 
-> Status: in-progress · Depends on: 02, 17, 21 · Last updated: 2026-11-29
+> Status: done (live checks pending) · Depends on: 02, 17, 21 · Last updated: 2026-11-29
 
 ## Goal
 Make the repo and the site ready to go public at `https://mypersonas.vercel.app`: the real product name and contact, link previews and crawler files, installable icons that work on iOS and Android, no dev tooling in production, and a README that explains the project instead of the starter template.
@@ -28,7 +28,11 @@ Make the repo and the site ready to go public at `https://mypersonas.vercel.app`
 Static files live in `public/` and are served as-is by the Nitro build. The service worker's offline page and cache version are bumped so installed clients drop pages cached under the old name.
 
 ## How it was built
-_Filled in when done._
+- **Brand**: `src/lib/brand.ts` now holds `APP_NAME = 'My Personas'`, `SITE_URL` and the real contact. Route titles, the apple title, the install card, the offline page and the OpenRouter `X-Title` header read from it. `public/sw.js` bumped to cache `v2` so old pages cached under the old name are dropped.
+- **Icons**: `.agents/scripts/build-brand-assets.sh` (rsvg-convert) writes `icon-192/512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` and `og.png` into `public/`; `manifest.webmanifest` and the head links reference them.
+- **SEO**: `publicPageHead()` in `src/lib/seo.ts` builds title, description, canonical, Open Graph and Twitter tags; used by `/`, `/privacy` and `/terms`. `public/robots.txt` and `public/sitemap.xml` hard-code the production origin (static files cannot import `SITE_URL`; change them with it).
+- **Hygiene**: devtools wrapped in `import.meta.env.DEV`; `package.json` gained version, description, homepage, repository, bugs, author; `.cta.json` and `.vscode/` untracked and ignored.
+- **README** rewritten around the project, env vars, Appwrite setup, scripts and deploy.
 
 ## Acceptance
 - `pnpm lint`, `pnpm test`, `npx tsc --noEmit`, `npx vite build` pass.
@@ -37,5 +41,7 @@ _Filled in when done._
 - No `example.com`, "TanStack Start app" or stale "Personas" product name remains.
 
 ## Open questions / follow-ups
-- Pick a license.
+- Pick a license (no `LICENSE` file yet).
+- Register `mypersonas.vercel.app` as a Web platform in the Appwrite console and verify Google sign-in on the live domain (spec 04 follow-up).
+- Check the share image with a link-preview debugger once deployed.
 - Submit the sitemap to Search Console once the domain is live.

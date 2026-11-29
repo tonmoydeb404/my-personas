@@ -37,6 +37,6 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [16](16-mobile-polish.md)                   | Mobile polish (safe areas, touch, composer, PWA manifest) | done                               |
 | [17](17-pwa-install.md)                     | PWA service worker and install prompt                     | done                               |
 | [18](18-mobile-app-bar.md)                  | Mobile app bar (bottom navigation on phones)              | done                               |
-| [23](23-launch-readiness.md)                | Launch readiness (branding, SEO, icons, README)           | in-progress                        |
+| [23](23-launch-readiness.md)                | Launch readiness (branding, SEO, icons, README)           | done (live checks pending)         |
 
 Statuses: `planned` -> `in-progress` -> `done`.
