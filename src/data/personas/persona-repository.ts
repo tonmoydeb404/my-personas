@@ -2,10 +2,12 @@ import { ID, Query } from 'appwrite'
 import type { Models } from 'appwrite'
 import {
   appwriteConfig,
+  deleteAvatarImage,
   ownerPermissions,
   TABLES,
   tablesDB,
 } from '#/lib/appwrite'
+import { deleteChat } from '../chats/chat-repository'
 import { parseModelRef } from './persona'
 import type { Persona, PersonaInput } from './persona'
 
@@ -37,6 +39,7 @@ function toPersona(row: PersonaRow): Persona {
     embeddingModel: parseModelRef(row.embeddingModel),
     isolated: row.isolated ?? false,
     pinned: row.pinned ?? false,
+    archived: row.archived ?? false,
     createdAt: row.$createdAt,
   }
 }
@@ -106,4 +109,74 @@ export async function updatePersona(
     data: toColumns(input),
   })
   return toPersona(row)
+}
+
+/** Archives or unarchives a persona. Archived personas leave the main lists but keep their chats (spec 28). */
+export async function setPersonaArchived(id: string, archived: boolean): Promise<void> {
+  await tablesDB.updateRow({
+    databaseId,
+    tableId: TABLES.personas,
+    rowId: id,
+    data: { archived },
+  })
+}
+
+/**
+ * Deletes every row of `tableId` matched by `queries` (the SDK has no bulk delete).
+ * Small throttled batches: a 100-wide parallel delete trips Appwrite Cloud's rate limit (429) —
+ * the same pacing as `deleteChat` (spec 13), which makes a large cascade take a while.
+ */
+async function deleteMatchingRows(tableId: string, queries: Array<string>): Promise<void> {
+  const BATCH = 3
+  const PAUSE_MS = 600
+  for (;;) {
+    const page = await tablesDB.listRows({
+      databaseId,
+      tableId,
+      queries: [...queries, Query.select(['$id']), Query.limit(100)],
+    })
+    if (page.rows.length === 0) return
+    for (let i = 0; i < page.rows.length; i += BATCH) {
+      const batch = page.rows.slice(i, i + BATCH)
+      await Promise.all(batch.map((row) => tablesDB.deleteRow({ databaseId, tableId, rowId: row.$id })))
+      await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
+    }
+  }
+}
+
+/** Deletes the persona-scope memories of a persona (spec 14). */
+function deletePersonaScopeMemories(personaId: string): Promise<void> {
+  return deleteMatchingRows(TABLES.memories, [Query.equal('scope', 'persona'), Query.equal('scopeId', personaId)])
+}
+
+/**
+ * Deletes the persona's style card (spec 15). Filtering by personaId alone finds no index on
+ * `style_cards` (400, see `getStyleCardRow`), so the (userId, personaId) pair is required.
+ */
+function deleteStyleCards(userId: string, personaId: string): Promise<void> {
+  return deleteMatchingRows(TABLES.styleCards, [Query.equal('userId', userId), Query.equal('personaId', personaId)])
+}
+
+/**
+ * Deletes a persona and everything it owns: each chat (with messages, summaries and chat-scope
+ * memories, via spec 13's `deleteChat`), the persona-scope memories, the style card and the
+ * avatar file. The persona row goes last so a failed step leaves the persona listed and the
+ * delete can simply be retried.
+ */
+export async function deletePersona(id: string, userId: string): Promise<void> {
+  const persona = await tablesDB.getRow<PersonaRow>({
+    databaseId,
+    tableId: TABLES.personas,
+    rowId: id,
+  })
+  const chats = await tablesDB.listRows({
+    databaseId,
+    tableId: TABLES.chats,
+    queries: [Query.equal('personaId', id), Query.select(['$id']), Query.limit(100)],
+  })
+  for (const chat of chats.rows) await deleteChat(chat.$id)
+  await deletePersonaScopeMemories(id)
+  await deleteStyleCards(userId, id)
+  if (persona.avatarId) await deleteAvatarImage(persona.avatarId)
+  await tablesDB.deleteRow({ databaseId, tableId: TABLES.personas, rowId: id })
 }

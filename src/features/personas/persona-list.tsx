@@ -26,7 +26,7 @@ import { ThemeToggle } from '#/features/theme'
 import { useChats, usePersonas } from '#/data'
 import { formatListTime } from '#/lib'
 
-type Filter = 'all' | 'unread' | 'pinned'
+type Filter = 'all' | 'unread' | 'pinned' | 'archived'
 
 /**
  * Mobile-only full-width persona list (first screen of the mobile flow:
@@ -49,7 +49,10 @@ export function PersonaList() {
 
   const q = query.trim().toLowerCase()
   const unreadPersonas = personas.filter((p) => (unreadByPersona.get(p.id) ?? 0) > 0).length
+  const archivedCount = personas.filter((p) => p.archived).length
+  // Archived personas only appear under the Archived filter; every other view hides them (spec 28).
   const visible = personas
+    .filter((p) => (filter === 'archived' ? p.archived : !p.archived))
     .filter((p) => (filter === 'unread' ? (unreadByPersona.get(p.id) ?? 0) > 0 : filter === 'pinned' ? p.pinned : true))
     .filter((p) => !q || p.name.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q))
 
@@ -104,6 +107,7 @@ export function PersonaList() {
           <ToggleGroupItem value="all">All</ToggleGroupItem>
           <ToggleGroupItem value="unread">Unread{unreadPersonas > 0 ? ` ${unreadPersonas}` : ''}</ToggleGroupItem>
           <ToggleGroupItem value="pinned">Pinned</ToggleGroupItem>
+          <ToggleGroupItem value="archived">Archived{archivedCount > 0 ? ` ${archivedCount}` : ''}</ToggleGroupItem>
         </ToggleGroup>
       </div>
 
@@ -168,22 +172,15 @@ export function PersonaList() {
         )}
         {!isPending && !isError && personas.length === 0 && (
           <p className="px-8 py-10 text-center text-sm text-muted-foreground">
-            No personas yet. Create your first one below.
+            No personas yet. Tap + at the top to create your first one.
           </p>
         )}
         {personas.length > 0 && visible.length === 0 && (
-          <p className="px-8 py-10 text-center text-sm text-muted-foreground">No personas match.</p>
+          <p className="px-8 py-10 text-center text-sm text-muted-foreground">
+            {filter === 'archived' ? 'No archived personas.' : 'No personas match.'}
+          </p>
         )}
       </div>
-
-      <footer className="flex h-[67px] shrink-0 items-center justify-center border-t bg-background">
-        <Button asChild>
-          <Link to="/app/personas/new">
-            <SquarePlusIcon data-icon="inline-start" />
-            Create a persona
-          </Link>
-        </Button>
-      </footer>
     </section>
   )
 }

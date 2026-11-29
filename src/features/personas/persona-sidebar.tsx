@@ -44,6 +44,9 @@ function RailButton({
 export function PersonaSidebar({ userName }: { userName: string }) {
   const { personaId } = useParams({ strict: false })
   const { data: personas = [], isError } = usePersonas()
+  // Archived personas trail the active ones, dimmed, so they stay reachable (spec 28).
+  const active = personas.filter((p) => !p.archived)
+  const archived = personas.filter((p) => p.archived)
 
   return (
     <nav
@@ -59,8 +62,8 @@ export function PersonaSidebar({ userName }: { userName: string }) {
       <Separator className="my-3 w-8" />
 
       <ul className="no-scrollbar m-0 flex min-h-0 w-full flex-1 list-none flex-col items-center gap-3 overflow-x-hidden overflow-y-auto p-0 py-1">
-        {personas.map((p) => {
-          const active = p.id === personaId
+        {active.map((p) => {
+          const activePersona = p.id === personaId
           return (
             <li key={p.id} className="relative">
               <Tooltip>
@@ -69,10 +72,10 @@ export function PersonaSidebar({ userName }: { userName: string }) {
                     to="/app/$personaId"
                     params={{ personaId: p.id }}
                     aria-label={p.name}
-                    aria-current={active ? 'page' : undefined}
+                    aria-current={activePersona ? 'page' : undefined}
                     className={cn(
                       'flex rounded-full p-[3px] transition duration-200',
-                      active ? 'ring-2 ring-primary' : 'hover:scale-105',
+                      activePersona ? 'ring-2 ring-primary' : 'hover:scale-105',
                     )}
                   >
                     <PersonaAvatar name={p.name} seed={p.id} avatarId={p.avatarId} size={42} />
@@ -80,7 +83,7 @@ export function PersonaSidebar({ userName }: { userName: string }) {
                 </TooltipTrigger>
                 <TooltipContent side="right">{p.name}</TooltipContent>
               </Tooltip>
-              {active && (
+              {activePersona && (
                 <span
                   aria-hidden="true"
                   className="absolute top-1/2 -left-[10px] h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-primary"
@@ -106,6 +109,34 @@ export function PersonaSidebar({ userName }: { userName: string }) {
             <TooltipContent side="right">New persona</TooltipContent>
           </Tooltip>
         </li>
+        {archived.length > 0 && (
+          <>
+            <li aria-hidden="true">
+              <Separator className="my-1 w-8" />
+            </li>
+            {archived.map((p) => (
+              <li key={p.id} className="relative">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      to="/app/$personaId"
+                      params={{ personaId: p.id }}
+                      aria-label={`${p.name} (archived)`}
+                      aria-current={p.id === personaId ? 'page' : undefined}
+                      className={cn(
+                        'flex rounded-full p-[3px] opacity-40 transition duration-200 hover:opacity-100',
+                        p.id === personaId && 'ring-2 ring-primary',
+                      )}
+                    >
+                      <PersonaAvatar name={p.name} seed={p.id} avatarId={p.avatarId} size={42} />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{`${p.name} (archived)`}</TooltipContent>
+                </Tooltip>
+              </li>
+            ))}
+          </>
+        )}
         {isError && (
           <li role="alert" className="px-1 text-center text-[11px] leading-tight text-muted-foreground">
             Couldn’t load

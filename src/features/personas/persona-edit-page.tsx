@@ -1,8 +1,9 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { ChevronLeftIcon } from 'lucide-react'
-import { Button, StatusPane } from '#/components'
+import { Badge, Button, StatusPane } from '#/components'
 import { usePersona } from '#/data'
 import { PersonaFields } from './persona-form'
+import { PersonaManageSection } from './persona-manage-section'
 
 /**
  * Opens the persona editor page (spec 20). Replaces the old edit modal: a page can host the same
@@ -55,8 +56,10 @@ export function PersonaEditPage({ personaId }: { personaId: string }) {
         <h1 className="m-0 min-w-0 truncate text-lg font-medium tracking-[-0.008em]">
           Edit {persona.name}
         </h1>
+        {persona.archived && <Badge>Archived</Badge>}
       </header>
       <PersonaFields persona={persona} drafting />
+      <PersonaManageSection persona={persona} />
     </section>
   )
 }

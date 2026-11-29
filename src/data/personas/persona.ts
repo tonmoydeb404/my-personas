@@ -42,6 +42,8 @@ export type Persona = {
   /** True when the persona must never read the user's global memories (spec 14). */
   isolated: boolean
   pinned: boolean
+  /** True when the persona is archived: out of the main lists, still reachable (spec 28). */
+  archived: boolean
   createdAt: string
 }
 
