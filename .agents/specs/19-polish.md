@@ -36,6 +36,7 @@ The remaining roadmap-#9 items that specs 13/16 did not already ship: cost visib
 - **Message data**: `replyToId` and `model` (parsed `ModelRef`) on the `Message` type and rows; `appendMessage` stores `replyToId`; `useAppendMessage` passes it through.
 - **`conversation.tsx`**: reply-to state with a quoted strip above the composer (cancelable, restored if the send fails); swipe-to-reply as a touch-only pointer gesture on user bubbles (leftward, 64 px threshold `SWIPE_REPLY_PX`, vertical-intent cancel, spring-back); a per-message ⋯ menu inside the bubble hit area (Reply/Copy; hover/focus-revealed); cost caption on the last bubble of each reply; lazy proactivity effect on chat open feeding the normal `generateReply`.
 - **`session-details.tsx`**: the Tokens row gained `formatCost(totalCost(messages)) this chat`.
+- **Reply-to** (addendum, same day after owner feedback): the quoted block is a button that scrolls the original message into view and flashes it (`data-message-id` on the scroller item + a 1.6 s highlight); the ⋯ menu moved out of the bubble into the empty gutter beside it (vertically centered), so it never covers text.
 - Tests: 6 new (pricing lookup, estimates and unknowns, micro-dollar formatting, late-answer thresholds); 95 total.
 
 ## Acceptance

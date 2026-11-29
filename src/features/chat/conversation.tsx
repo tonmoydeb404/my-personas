@@ -150,6 +150,19 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
   const [drag, setDrag] = useState<{ id: string; offset: number } | null>(null)
   const dragStartRef = useRef<{ id: string; x: number; y: number; active: boolean } | null>(null)
+  // Tapping a quoted message scrolls to the original and flashes it (spec 19).
+  const [highlightId, setHighlightId] = useState<string | null>(null)
+  const highlightTimerRef = useRef<number | null>(null)
+
+  const jumpToQuoted = (id: string | null | undefined) => {
+    if (!id) return
+    const el = document.querySelector(`[data-message-id="${id}"]`)
+    if (!el) return // the quoted message aged out of the loaded page
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setHighlightId(id)
+    if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
+    highlightTimerRef.current = window.setTimeout(() => setHighlightId(null), 1600)
+  }
 
   // Leaving the chat cancels any reply still being generated.
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -501,7 +514,16 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                             </Marker>
                           </MessageScrollerItem>
                         )}
-                        <MessageScrollerItem messageId={msg.id} scrollAnchor={out} className={cn(startsRun && 'mt-2')}>
+                        <MessageScrollerItem
+                          messageId={msg.id}
+                          scrollAnchor={out}
+                          data-message-id={msg.id}
+                          className={cn(
+                            'rounded-lg transition-colors duration-700',
+                            startsRun && 'mt-2',
+                            highlightId === msg.id && 'bg-brand/10 ring-1 ring-brand/40',
+                          )}
+                        >
                           <Message align={out ? 'end' : 'start'}>
                             <MessageContent>
                               <div
@@ -549,10 +571,13 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                                   className="max-w-[85%] md:max-w-[62%]"
                                 >
                                   {quoted && (
-                                    <div
+                                    <button
+                                      type="button"
+                                      onClick={() => jumpToQuoted(msg.replyToId)}
+                                      title="Jump to the quoted message"
                                       className={cn(
-                                        'mb-1 rounded-md px-2 py-1',
-                                        out ? 'bg-black/10 dark:bg-white/10' : 'bg-muted',
+                                        'mb-1 block w-full cursor-pointer rounded-md px-2 py-1 text-start transition-colors',
+                                        out ? 'bg-black/10 hover:bg-black/20 dark:bg-white/10 dark:hover:bg-white/20' : 'bg-muted hover:bg-accent',
                                       )}
                                     >
                                       <div className="text-[12px] font-medium leading-tight text-brand-ink">
@@ -561,7 +586,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                                       <div className="line-clamp-1 text-[13px] leading-snug text-muted-foreground">
                                         {quoted.text}
                                       </div>
-                                    </div>
+                                    </button>
                                   )}                                  <BubbleContent
                                     className={cn(
                                       'text-base shadow-soft',
@@ -597,8 +622,9 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                                         size="icon-sm"
                                         aria-label={`Message actions: ${msg.text.slice(0, 30)}`}
                                         className={cn(
-                                          'absolute top-1 opacity-0 focus-visible:opacity-100 group-hover/msg:opacity-100',
-                                          out ? 'left-1' : 'right-1',
+                                          'absolute top-1/2 -translate-y-1/2 opacity-0 focus-visible:opacity-100 group-hover/msg:opacity-100',
+                                          // Parked in the empty gutter beside the bubble, never over the text.
+                                          out ? '-left-9' : '-right-9',
                                         )}
                                       >
                                         <EllipsisVerticalIcon />
