@@ -30,6 +30,22 @@ const REPEAT_MIN_TOKENS = 6
 /** This many closing questions in a row is the assistant tic, not curiosity. */
 export const QUESTION_STREAK = 3
 
+/** The same emoji across this many consecutive replies is a habit, not a mood (spec 39). */
+export const EMOJI_FIXATION_STREAK = 3
+
+/** The emoji character class `measureStyle` uses (spec 15), mirrored here for detection. */
+const EMOJI = /[\p{Extended_Pictographic}\u{1F000}-\u{1FAFF}\u{2600}-\u27BF]/gu
+
+/**
+ * Requests that explicitly ask for length or detail (spec 37). Word-gated on purpose: a
+ * short question that never asks for detail earns a short answer, and that is correct.
+ */
+const DETAIL_REQUEST =
+  /\b(explain|describe|elaborate|in detail|detailed|walk me through|long(?:er)? (?:answer|reply|message|response)|tell me more|tell me everything|the whole story)\b/i
+
+/** A reply under this many characters has not answered an explicit ask for detail. */
+export const DETAIL_MIN_CHARS = 200
+
 const words = (text: string): Set<string> =>
   new Set(
     text
@@ -53,6 +69,8 @@ export function replyOverlap(a: string, b: string): number {
  * full text of one turn, bubbles joined by blank lines). `repeats-previous-reply`: a reply that
  * largely re-says the one before it — the owner's reported case, where "ok, great" earned the
  * same explanation again. `question-streak`: three or more replies in a row ending in a question.
+ * `emoji-fixation` (spec 39): the same emoji in three or more consecutive replies — a habit,
+ * not a mood.
  */
 export function conversationIssues(replies: ReadonlyArray<string>): Array<string> {
   const issues: Array<string> = []
@@ -70,5 +88,28 @@ export function conversationIssues(replies: ReadonlyArray<string>): Array<string
       break
     }
   }
+  const emojiRuns = new Map<string, number>()
+  for (const reply of replies) {
+    const inReply = new Set(reply.match(EMOJI) ?? [])
+    for (const emoji of [...emojiRuns.keys()]) if (!inReply.has(emoji)) emojiRuns.delete(emoji)
+    for (const emoji of inReply) {
+      const run = (emojiRuns.get(emoji) ?? 0) + 1
+      emojiRuns.set(emoji, run)
+      if (run >= EMOJI_FIXATION_STREAK) {
+        issues.push('emoji-fixation')
+        return issues
+      }
+    }
+  }
   return issues
+}
+
+/**
+ * `too-short-for-request` (spec 37): the user explicitly asked for detail or a long answer and
+ * the reply came back a one-liner — the regression behind spec 37, invisible to every other
+ * detector. Conservative on purpose: only explicit asks count, and anything at or over
+ * `DETAIL_MIN_CHARS` passes regardless of the ask.
+ */
+export function lengthMismatch(request: string, reply: string): boolean {
+  return DETAIL_REQUEST.test(request) && reply.trim().length < DETAIL_MIN_CHARS
 }

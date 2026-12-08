@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CONTEXT_RULES, TEXTING_RULES } from './context'
+import { CONTEXT_RULES, TEXTING_RULES, textingRules } from './context'
 import { assembleContext } from './assemble'
 import { buildExtractionMessages, parseMemoryOps } from '../memory/extract'
-import { assistantVoiceIssues, conversationIssues } from './voice'
+import { assistantVoiceIssues, conversationIssues, lengthMismatch } from './voice'
 
 /**
  * Offline evals (spec 21, architecture section 16): fixture conversations with canned model
@@ -153,5 +153,117 @@ describe('eval: the persona explains once and moves on (spec 33)', () => {
     expect(TEXTING_RULES).toContain('When they just acknowledge you')
     expect(TEXTING_RULES).toContain("Don't end every message with a question")
     expect(TEXTING_RULES).toContain('reply with little')
+  })
+})
+
+describe('eval: asked-for detail beats the texting default (spec 37)', () => {
+  const longAnswer =
+    'ok so wifi is radio, same family as your microwave but way weaker. your router takes whatever a website sends it, turns it into radio waves, and sprays them through your walls; your phone catches them and decodes the data back out.\n\nthe bands matter too: 2.4ghz goes further and through walls better but is slow and crowded, 5ghz is fast and clean but hates walls. that is why the signal dies in the bedroom.'
+
+  it('the texting rules carry the escape hatch, the softened matcher and the card-wins clause', () => {
+    expect(TEXTING_RULES).toContain('Short is the default, not a cap')
+    expect(TEXTING_RULES).toContain('unless they ask for more')
+    expect(TEXTING_RULES).toContain('unless your persona card says you write longer')
+    expect(TEXTING_RULES).toContain('reply with little')
+  })
+
+  it('the descriptive style swaps the shortness bullets for fuller-message permission', () => {
+    const descriptive = textingRules('descriptive')
+    expect(descriptive).toContain('Fuller messages')
+    expect(descriptive).not.toContain('Short messages')
+    expect(descriptive).not.toContain('reply with little')
+    // The audited mechanics survive the swap (spec 33).
+    expect(descriptive).toContain('No markdown, headings, bullet lists or bold text.')
+    expect(descriptive).toContain('Never repeat yourself either')
+  })
+
+  it('the roleplay style teaches the asterisk convention and keeps the mechanics (spec 38)', () => {
+    const roleplay = textingRules('roleplay')
+    expect(roleplay).toContain('single asterisks: *looks up and smiles*')
+    expect(roleplay).toContain('Act fully in character')
+    expect(roleplay).not.toContain('Short messages')
+    expect(roleplay).not.toContain('reply with little')
+    expect(roleplay).toContain('No markdown, headings, bullet lists or bold text.')
+    expect(roleplay).toContain('Never repeat yourself either')
+  })
+
+  it('the assembled prompt renders the persona style in the rules slot, order unchanged', () => {
+    const descriptive = assembleContext({
+      personaCard: 'You are Mara, a novelist.',
+      history: [{ role: 'user', text: 'explain how wifi works, in detail' }],
+      contextWindow: 8192,
+      replyStyle: 'descriptive',
+    })
+    expect(descriptive.system).toContain('Fuller messages')
+    expect(descriptive.system).not.toContain('Short messages')
+    expect(descriptive.system.indexOf('You are Mara')).toBeLessThan(descriptive.system.indexOf('Fuller messages'))
+
+    const texting = assembleContext({
+      personaCard: 'You are Kai.',
+      history: [{ role: 'user', text: 'hey' }],
+      contextWindow: 8192,
+    })
+    expect(texting.system).toContain('Short messages')
+    expect(texting.system).not.toContain('Fuller messages')
+
+    const roleplay = assembleContext({
+      personaCard: 'You are Ryn, a wandering ranger.',
+      history: [{ role: 'user', text: 'you walk into the tavern' }],
+      contextWindow: 8192,
+      replyStyle: 'roleplay',
+    })
+    expect(roleplay.system).toContain('single asterisks')
+    expect(roleplay.system.indexOf('You are Ryn')).toBeLessThan(roleplay.system.indexOf('Act fully in character'))
+  })
+
+  it('flags a one-liner reply to an explicit ask for detail', () => {
+    expect(lengthMismatch('explain how wifi works, in detail', 'it is basically radio waves')).toBe(true)
+    expect(lengthMismatch('describe your day', 'pretty normal honestly')).toBe(true)
+  })
+
+  it('passes long answers, and short replies when nothing was asked', () => {
+    expect(lengthMismatch('explain how wifi works, in detail', longAnswer)).toBe(false)
+    expect(lengthMismatch('how was your day', 'pretty normal honestly')).toBe(false)
+    expect(lengthMismatch('ok', 'lol')).toBe(false)
+  })
+
+  it('the style line defers to explicit requests instead of mirroring shortness into them', () => {
+    // Rendered through the assembler so the wording is checked where it ships.
+    const { system } = assembleContext({
+      personaCard: 'You are Kai.',
+      history: [{ role: 'user', text: 'explain in detail' }],
+      styleLine: 'Style notes: the user writes very short messages. Mirror this naturally unless they ask for something different this time — do not mention it.',
+      contextWindow: 8192,
+    })
+    expect(system).toContain('unless they ask for something different this time')
+  })
+})
+
+describe('eval: emoji follow the mood, not a habit (spec 39)', () => {
+  it('the rules cap emoji at one per message and ban the favourite-on-repeat habit', () => {
+    expect(TEXTING_RULES).toContain('Emoji only when one genuinely fits the mood')
+    expect(TEXTING_RULES).toContain('never the same favourite on repeat')
+    // The new bullet rides in every style, not just the texting default.
+    expect(textingRules('descriptive')).toContain('Emoji only when one genuinely fits the mood')
+    expect(textingRules('roleplay')).toContain('Emoji only when one genuinely fits the mood')
+  })
+
+  it('flags the same emoji recurring across consecutive replies', () => {
+    expect(
+      conversationIssues([
+        'no way 😭 that is wild',
+        'wait seriously 😭',
+        'ok now i feel bad for them 😭',
+      ]),
+    ).toContain('emoji-fixation')
+  })
+
+  it('passes varied emoji, sparse emoji, and broken runs', () => {
+    expect(
+      conversationIssues(['nice 😄', 'ugh long day 😅', 'proud of you 🎉']),
+    ).toEqual([])
+    // Two in a row is a coincidence; three is a habit.
+    expect(conversationIssues(['no way 😭', 'wait seriously 😭', 'glad it worked out'])).toEqual([])
+    expect(conversationIssues(['sounds good', 'see you at 6', 'ok night'])).toEqual([])
   })
 })

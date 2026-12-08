@@ -451,6 +451,7 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
         summary: summaryRow?.text,
         history: toHistory(history),
         contextWindow: contextWindowFor(connection.provider, modelId),
+        replyStyle: persona.replyStyle,
         lateByMs: options.lateByMs,
       })
       for await (const bubble of streamBubbles({

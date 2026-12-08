@@ -1,6 +1,6 @@
 import type { ModelMessage } from 'ai'
-import { clockLine, CONTEXT_RULES, mergeConsecutiveTurns, sinceLastReplyMs, TEXTING_RULES, toModelMessages } from './context'
-import type { HistoryMessage } from './context'
+import { clockLine, CONTEXT_RULES, mergeConsecutiveTurns, sinceLastReplyMs, textingRules, toModelMessages } from './context'
+import type { HistoryMessage, ReplyStyle } from './context'
 import { estimateTokens, MESSAGE_TOKEN_OVERHEAD } from './tokens'
 
 /** Kept back for the reply so input plus output always fits the window (spec 11). */
@@ -65,6 +65,8 @@ export function assembleContext(params: {
   summary?: string | null
   /** The selected model's context window, from the provider registry. */
   contextWindow: number
+  /** The persona's reply style; the rules layer's length bullets swap per style (spec 37). */
+  replyStyle?: ReplyStyle
   now?: Date
   /** How long the latest user message has waited, when answering late (specs 19, 33). */
   lateByMs?: number | null
@@ -96,10 +98,11 @@ export function assembleContext(params: {
     // the same slot (after the rules, before the memories), so provider prompt caching is unaffected.
     const hasFramedContext =
       userMemories.length > 0 || personaMemories.length > 0 || chatMemories.length > 0 || Boolean(summary)
+    const rules = textingRules(params.replyStyle ?? 'texting')
     return [
       params.personaCard.trim(),
       samplesBlock,
-      TEXTING_RULES,
+      rules,
       hasFramedContext ? CONTEXT_RULES : '',
       memoryBlock('What you remember about the user', userMemories),
       memoryBlock('What you remember about this person and your history together', personaMemories),

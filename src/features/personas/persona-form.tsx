@@ -39,9 +39,11 @@ import {
 import {
   DEFAULT_PERSONA_PROMPT,
   PERSONA_LIMITS,
+  REPLY_STYLE_OPTIONS,
   TEMPERATURE_PRESETS,
   VOICE_SAMPLE_CHARS,
   VOICE_SAMPLE_LIMIT,
+  parseReplyStyle,
   useConnections,
   useCreatePersona,
   useProfile,
@@ -121,6 +123,8 @@ export function PersonaFields({
   const [temperature, setTemperature] = useState<number | null>(
     persona?.temperature ?? null,
   )
+  // Reply style (spec 37); the rules layer's length bullets swap per style.
+  const [replyStyle, setReplyStyle] = useState(persona?.replyStyle ?? 'texting')
   // Select values are strings; 'default' stands for null. A stored value that matches no
   // preset is offered as "Custom" so saving never silently rewrites it.
   const temperatureValue = temperature === null ? 'default' : String(temperature)
@@ -310,6 +314,7 @@ export function PersonaFields({
           : null,
       isolated,
       temperature,
+      replyStyle,
     }
 
     setError(null)
@@ -650,6 +655,28 @@ export function PersonaFields({
                           <FieldDescription>
                             {TEMPERATURE_PRESETS.find((p) => p.value === temperature)?.hint ??
                               'How much the wording varies from reply to reply. Steadier is safer on small models.'}
+                          </FieldDescription>
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`${id}-reply-style`}>Reply style</FieldLabel>
+                          <Select
+                            value={replyStyle}
+                            onValueChange={(value) => setReplyStyle(parseReplyStyle(value))}
+                          >
+                            <SelectTrigger id={`${id}-reply-style`} className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {REPLY_STYLE_OPTIONS.map((option) => (
+                                <SelectItem key={option.value} value={option.value}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FieldDescription>
+                            {REPLY_STYLE_OPTIONS.find((o) => o.value === replyStyle)?.hint ??
+                              'How long replies run by default. Asking for detail always works either way.'}
                           </FieldDescription>
                         </Field>
                       </FieldGroup>

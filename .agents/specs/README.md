@@ -49,5 +49,8 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [35](35-presence-beats.md)                  | Presence beats (read delay, read ticks, double-texting)    | done (browser check pending)       |
 | [36](36-person-not-ai-copy.md)              | Person, not AI: in-app copy                                | done (browser check pending)       |
 | [32](32-voice-samples.md)                    | Voice samples (3–5 example exchanges anchor the voice)    | done (browser check pending)       |
+| [37](37-reply-style.md)                      | Reply style (asked-for detail beats the texting default)   | done (browser check pending)       |
+| [38](38-roleplay-style.md)                   | Roleplay reply style (narration in asterisks)              | done (browser check pending)       |
+| [39](39-mood-matched-emoji.md)               | Mood-matched emoji (no favourite on repeat)                | done (browser check pending)       |
 
 Statuses: `planned` -> `in-progress` -> `done`.

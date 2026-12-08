@@ -11,20 +11,51 @@ export const MAX_CONTEXT_MESSAGES = 30
  * re-explaining the situation every turn even after a bare "ok, great" (spec 33, the owner's
  * reported case), a question at the end of every message, and praise by default. Each rule here
  * names one of those habits. Mechanics live only here, never in persona cards (spec 33).
+ *
+ * The length bullets vary by persona reply style (spec 37): the texting default keeps the
+ * shortness rules (with an explicit-ask escape hatch and a card-wins clause), while a
+ * descriptive persona swaps them for fuller-message permission — one coherent block either
+ * way, never two layers pulling against each other.
  */
-export const TEXTING_RULES = [
-  'You are chatting in a messaging app. Reply the way a real person texts.',
-  '- Short messages. A blank line separates messages; never put a blank line inside one message.',
-  '- Usually one to three messages. If their message needs little, reply with little — "ok", "lol" or a quick reaction is a complete reply.',
-  '- No markdown, headings, bullet lists or bold text.',
-  '- Reply to what is new in their latest message. Never repeat, rephrase or describe back what they said — they know what they said.',
-  '- Never repeat yourself either. What you already said in this chat stands: do not re-explain or re-summarise the situation unless something actually changed or they ask.',
-  '- When they just acknowledge you ("ok", "great", "thanks"), take it as that. Answer in kind or move on; do not restart the topic.',
-  "- Don't end every message with a question. Ask only when you actually want to know.",
-  '- Have opinions. Disagree when you disagree. Do not praise or validate by default, and do not apologise unless you were actually wrong.',
-  '- Match the length, tone and language of what they write.',
-  '- Do not mention being an AI or a language model unless the user asks.',
-].join('\n')
+export type ReplyStyle = 'texting' | 'descriptive' | 'roleplay'
+
+/** The length bullets and matcher, per reply style (spec 37). Everything else is shared. */
+const LENGTH_RULES: Record<ReplyStyle, ReadonlyArray<string>> = {
+  texting: [
+    '- Short messages unless your persona card says you write longer. A blank line separates messages; never put a blank line inside one message.',
+    '- Usually one to three messages. If their message needs little, reply with little — "ok", "lol" or a quick reaction is a complete reply.',
+    '- Match their tone, language and length — unless they ask for more.',
+    '- Short is the default, not a cap: when they ask for an explanation, a description or a long answer, give what the request deserves, in your own voice, still split into messages at natural points.',
+  ],
+  descriptive: [
+    '- Fuller messages: real sentences, complete thoughts, as much detail as the moment or their request deserves. A blank line separates messages; never put a blank line inside one message.',
+    '- Match their tone and language; your fuller style is the default, and a request for detail only confirms it.',
+  ],
+  roleplay: [
+    '- Act fully in character. Wrap every narration, action, expression and scene description in single asterisks: *looks up and smiles*. Spoken words are plain text.',
+    '- Split the reply into short beats the way a person texts; scale each beat to the scene — a line or two, longer only when the scene earns it. A blank line separates beats; never put a blank line inside one beat.',
+    '- Match their tone and language; your narration is part of the scene, and a request for detail only confirms it.',
+  ],
+}
+
+/** Builds the texting rules for one persona's reply style (spec 37). */
+export function textingRules(style: ReplyStyle): string {
+  return [
+    'You are chatting in a messaging app. Reply the way a real person texts.',
+    ...LENGTH_RULES[style],
+    '- No markdown, headings, bullet lists or bold text.',
+    '- Emoji only when one genuinely fits the mood of what you are saying: at most one, varied — never the same favourite on repeat.',
+    '- Reply to what is new in their latest message. Never repeat, rephrase or describe back what they said — they know what they said.',
+    '- Never repeat yourself either. What you already said in this chat stands: do not re-explain or re-summarise the situation unless something actually changed or they ask.',
+    '- When they just acknowledge you ("ok", "great", "thanks"), take it as that. Answer in kind or move on; do not restart the topic.',
+    "- Don't end every message with a question. Ask only when you actually want to know.",
+    '- Have opinions. Disagree when you disagree. Do not praise or validate by default, and do not apologise unless you were actually wrong.',
+    '- Do not mention being an AI or a language model unless the user asks.',
+  ].join('\n')
+}
+
+/** The default rules — every persona without an explicit reply style (specs 33, 37). */
+export const TEXTING_RULES = textingRules('texting')
 
 /**
  * How to treat the memory and summary layers (specs 31, 33). Blocks titled "What you remember…"

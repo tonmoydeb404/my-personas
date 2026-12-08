@@ -100,7 +100,7 @@ export function renderStyleLine(style: MeasuredStyle): string {
   if (style.questionRate > 0.3) parts.push('asks a lot of questions')
   const label = HOUR_LABELS.find(([, from, to]) => style.topHour >= from && style.topHour < to)?.[0] ?? 'evenings'
   parts.push(`usually texts ${label}`)
-  return `Style notes: the user ${parts.join(', ')}. Mirror this naturally — do not mention it.`
+  return `Style notes: the user ${parts.join(', ')}. Mirror this naturally unless they ask for something different this time — do not mention it.`
 }
 
 /**
