@@ -266,6 +266,19 @@
                     "max": 2
                 },
                 {
+                    "key": "replyStyle",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "default": "texting",
+                    "format": "enum",
+                    "elements": [
+                        "texting",
+                        "descriptive",
+                        "roleplay"
+                    ]
+                },
+                {
                     "key": "isolated",
                     "type": "boolean",
                     "required": false,

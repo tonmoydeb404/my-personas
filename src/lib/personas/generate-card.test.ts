@@ -159,4 +159,10 @@ describe('buildDraftPrompt keeps cards about character (spec 33)', () => {
     expect(system).toContain('How they react when they are wrong')
     expect(system).toContain('one practical, one emotional, one playful')
   })
+
+  it('caps emoji in drafted cards and samples (spec 39)', () => {
+    const { system } = buildDraftPrompt({ idea: 'x', current: null, webSearch: false })
+    expect(system).toContain('never a fixed emoji and never a frequency')
+    expect(system).toContain('At most one sample contains an emoji')
+  })
 })

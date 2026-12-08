@@ -51,6 +51,11 @@ describe('renderStyleLine', () => {
     expect(line).toContain('often emoji')
     expect(line).toContain('asks a lot of questions')
   })
+
+  it('defers to explicit requests instead of mirroring shortness into them (spec 37)', () => {
+    const s = measureStyle([message('ok'), message('yeah')])
+    expect(renderStyleLine(s)).toContain('unless they ask for something different this time')
+  })
 })
 
 describe('relationshipState', () => {

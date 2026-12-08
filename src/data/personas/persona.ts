@@ -1,3 +1,5 @@
+import type { ReplyStyle } from '#/lib/chat'
+
 /** Which model answers for a persona: a saved connection plus a model id (spec 07, architecture section 7). */
 export type ModelRef = { connectionId: string; modelId: string }
 
@@ -49,6 +51,8 @@ export type Persona = {
   isolated: boolean
   /** Sampling temperature for chat replies, 0–2; `null` = the provider's default (spec 34). */
   temperature: number | null
+  /** How long replies run by default: texting shortness or fuller messages (spec 37). */
+  replyStyle: ReplyStyle
   pinned: boolean
   /** True when the persona is archived: out of the main lists, still reachable (spec 28). */
   archived: boolean
@@ -67,6 +71,7 @@ export type PersonaInput = {
   embeddingModel: ModelRef | null
   isolated: boolean
   temperature: number | null
+  replyStyle: ReplyStyle
 }
 
 /** Named temperature presets for the editor (spec 34): the user picks a feel, not a decimal. */
@@ -81,6 +86,22 @@ export const TEMPERATURE_PRESETS: ReadonlyArray<{ value: number; label: string; 
 export function parseTemperature(raw: unknown): number | null {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return null
   return Math.min(2, Math.max(0, raw))
+}
+
+/** The reply style every persona starts with (spec 37): the texting default. */
+export const DEFAULT_REPLY_STYLE: ReplyStyle = 'texting'
+
+/** Named reply styles for the editor (spec 37): the user picks a voice shape, not a rule set. */
+export const REPLY_STYLE_OPTIONS: ReadonlyArray<{ value: ReplyStyle; label: string; hint: string }> = [
+  { value: 'texting', label: 'Texter', hint: 'Short, casual messages — the default.' },
+  { value: 'descriptive', label: 'Descriptive', hint: 'Fuller messages with real detail, still split like texts.' },
+  { value: 'roleplay', label: 'Roleplay', hint: 'In-character beats with *narration in asterisks*.' },
+]
+
+/** Reads the stored `replyStyle` column: only known values pass, anything else is the default. */
+export function parseReplyStyle(raw: string | null | undefined): ReplyStyle {
+  if (raw === 'descriptive' || raw === 'roleplay') return raw
+  return DEFAULT_REPLY_STYLE
 }
 
 export const PERSONA_LIMITS = { name: 128, tagline: 256 } as const

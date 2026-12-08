@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseTemperature, parseVoiceSamples, VOICE_SAMPLE_CHARS, VOICE_SAMPLE_LIMIT } from './persona'
+import { parseReplyStyle, parseTemperature, parseVoiceSamples, VOICE_SAMPLE_CHARS, VOICE_SAMPLE_LIMIT } from './persona'
 
 /**
  * The stored `personas.voiceSamples` column is hand-edited JSON or model output (spec 32),
@@ -54,5 +54,21 @@ describe('parseTemperature (spec 34)', () => {
     expect(parseTemperature(undefined)).toBeNull()
     expect(parseTemperature('0.7')).toBeNull()
     expect(parseTemperature(Number.NaN)).toBeNull()
+  })
+})
+
+describe('parseReplyStyle (specs 37, 38)', () => {
+  it('passes known styles through', () => {
+    expect(parseReplyStyle('texting')).toBe('texting')
+    expect(parseReplyStyle('descriptive')).toBe('descriptive')
+    expect(parseReplyStyle('roleplay')).toBe('roleplay')
+  })
+
+  it('falls back to the texting default for null, unknown or malformed values', () => {
+    expect(parseReplyStyle(null)).toBe('texting')
+    expect(parseReplyStyle(undefined)).toBe('texting')
+    expect(parseReplyStyle('')).toBe('texting')
+    expect(parseReplyStyle('auto')).toBe('texting')
+    expect(parseReplyStyle('DESCRIPTIVE')).toBe('texting')
   })
 })
