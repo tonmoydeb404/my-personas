@@ -54,5 +54,6 @@ Spec-driven development: each feature has a spec that records **what** we build,
 | [39](39-mood-matched-emoji.md)               | Mood-matched emoji (no favourite on repeat)                | done (browser check pending)       |
 | [40](40-background-replies.md)              | Background replies (the reply runner)                      | done (browser check pending)       |
 | [41](41-unread-and-notifications.md)        | Unread counts and notifications                            | planned                            |
+| [42](42-message-markdown.md)                | Message markdown (render drift instead of raw asterisks)   | done                               |
 
 Statuses: `planned` -> `in-progress` -> `done`.

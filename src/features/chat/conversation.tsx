@@ -66,6 +66,7 @@ import { readChatDraft, writeChatDraft } from '#/lib/chat'
 import { shouldAnswerLate } from '#/lib/providers'
 import { EmojiPicker } from './emoji-picker'
 import { ChatMenu } from './chat-menu'
+import { MessageText } from './message-text'
 import { ReplyNotice } from './reply-notice'
 import { SessionDetails } from './session-details'
 import { SetupNotice } from './setup-notice'
@@ -407,14 +408,14 @@ export function Conversation({ persona, chat }: { persona: Persona; chat: Chat }
                                       startsRun && (out ? 'rounded-tr-sm' : 'rounded-tl-sm'),
                                     )}
                                   >
-                                    <span className="break-words whitespace-pre-wrap">
+                                    <span className="break-words">
                                       {slash ? (
                                         <>
                                           <span className="font-medium text-brand-ink">{slash[1]}</span>
-                                          {slash[2]}
+                                          <MessageText text={slash.at(2) ?? ''} />
                                         </>
                                       ) : (
-                                        msg.text
+                                        <MessageText text={msg.text} />
                                       )}
                                     </span>
                                     <span className="ml-2 inline-flex items-center gap-1 align-[-2px] text-xs whitespace-nowrap text-muted-foreground">
