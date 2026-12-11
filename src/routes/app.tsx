@@ -1,11 +1,21 @@
 import { cn } from 'cn'
 import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { TooltipProvider } from '#/components'
 import { OnboardingDialog } from '#/features/onboarding'
 import { PersonaSidebar } from '#/features/personas'
 import { MobileAppBar, PullToRefresh, VaultGate, useShowMobileAppBar } from '#/features/shell'
-import { CurrentUserProvider, useProfile, useRealtimeSync, VaultProvider, useVault } from '#/data'
+import {
+  CurrentUserProvider,
+  registerReplyCache,
+  sweepReplies,
+  useApiKeyReader,
+  useProfile,
+  useRealtimeSync,
+  VaultProvider,
+  useVault,
+} from '#/data'
 import { getCurrentUser } from '#/lib/appwrite'
 import { APP_NAME } from '#/lib'
 
@@ -45,8 +55,22 @@ function AppFrame() {
   const { user } = Route.useRouteContext()
   const { data: profile } = useProfile()
   const vault = useVault()
+  const readApiKey = useApiKeyReader()
   const queryClient = useQueryClient()
   useRealtimeSync()
+  // The reply runner mirrors stored bubbles into the query cache (spec 40), and the sweep
+  // answers threads left unanswered by a closed tab — both once, after the vault is unlocked
+  // (spec 29: nothing data-side runs before that).
+  const sweptRef = useRef(false)
+  useEffect(() => {
+    if (vault.status !== 'unlocked') return
+    registerReplyCache(queryClient)
+    if (sweptRef.current) return
+    sweptRef.current = true
+    void sweepReplies({ user, readApiKey }).catch(() => {})
+  }, [vault.status])
+  // `readApiKey` and `queryClient` are deliberately not dependencies: the sweep runs once per
+  // unlock and captures that moment's reader (a re-unlock remounts the gate's flow anyway).
   // With the phone app bar showing, it carries the home-indicator padding itself (spec 18).
   const appBar = useShowMobileAppBar()
   const unlocked = vault.status === 'unlocked'
