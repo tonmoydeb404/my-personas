@@ -52,6 +52,27 @@ export async function listMessages(chatId: string): Promise<Array<Message>> {
 }
 
 /**
+ * The chat's latest user message, or `null`. One row — this answers "did the user speak last?"
+ * for the catch-up sweep (spec 40) without loading the thread.
+ */
+export async function listLastUserMessage(chatId: string): Promise<Message | null> {
+  const result = await tablesDB.listRows<MessageRow>({
+    databaseId,
+    tableId: TABLES.messages,
+    queries: [
+      Query.equal('chatId', chatId),
+      Query.equal('role', 'user'),
+      Query.orderDesc('$createdAt'),
+      Query.limit(1),
+    ],
+  })
+  // `.at(0)` on purpose: the query may legitimately return no row, and the type-aware lint
+  // treats a plain index read as always-defined.
+  const row = result.rows.at(0)
+  return row ? toMessage(row) : null
+}
+
+/**
  * The user's latest messages across a persona's chats, for style measurement (spec 15).
  * Goes through the indexed `chats.by_persona` and `messages.by_chat` indexes: persona-scoped
  * message filters have no index (Appwrite answers 400). Newest first, capped.

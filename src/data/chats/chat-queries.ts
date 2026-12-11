@@ -3,6 +3,7 @@ import type { ReplyUsage } from '#/lib/chat'
 import { useCurrentUser } from '../session'
 import { createChat, deleteChat, listChats, renameChat } from './chat-repository'
 import { appendMessage, listMessages } from './message-repository'
+import { cancelReply } from './reply-runner'
 import type { Chat } from './chat'
 import type { Message, MessageRole } from './message'
 
@@ -54,6 +55,8 @@ export function useDeleteChat() {
   return useMutation({
     mutationFn: (chatId: string) => deleteChat(chatId),
     onSuccess: (_data, chatId) => {
+      // A reply still being generated for a deleted chat must stop now (spec 40).
+      cancelReply(chatId)
       queryClient.removeQueries({ queryKey: messageKeys.list(chatId) })
       queryClient.removeQueries({ queryKey: ['summaries', chatId] })
       return queryClient.invalidateQueries({ queryKey: chatKeys.all })
